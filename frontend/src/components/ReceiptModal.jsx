@@ -1,10 +1,14 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import ReceiptBranding, { billSettings } from './ReceiptBranding';
 import React, { useState, useEffect } from "react";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import axios from "axios";
 import { printReceiptToBoth, printCustomerReceipt, printCustomerTokenSlip, printKitchenKOT } from "../utils/printReceipt";
 import LogoImage from "../upload/logo.png";
+import "./ReceiptPrint.css";
 import API_BASE_URL from "../api.js";
+import { notify } from "../utils/dialogs";
 
 // Global set to track auto-printed order IDs across re-renders
 const autoPrintedOrders = new Set();
@@ -23,6 +27,8 @@ const ReceiptModal = ({ order, onClose }) => {
   });
   const [activeTab, setActiveTab] = useState("bill"); // "bill" | "token" | "kot"
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isSendingSms, setIsSendingSms] = useState(false);
+  const [settingsReady, setSettingsReady] = useState(false);
 
   useEffect(() => {
     const fetchRestaurantSettings = async () => {
@@ -37,12 +43,16 @@ const ReceiptModal = ({ order, onClose }) => {
             address: res.data.address || "337C, Galle Road, Mt. Lavinia",
             phone: res.data.phone || "0769 886 887",
             email: res.data.email || "aandafoods2026@gmail.com",
-            logo: res.data.logo || ""
+            logo: res.data.receiptShowLogo === false ? '' : res.data.logo || '',
+            ...billSettings(res.data),
+            receiptHeader: res.data.receiptHeader || '',
+            receiptFooter: res.data.receiptFooter ?? 'Thank you for your order!',
+            receiptShowEmail: res.data.receiptShowEmail !== false
           });
         }
       } catch (err) {
         console.error("Failed to fetch restaurant settings in modal:", err);
-      }
+      } finally { setSettingsReady(true); }
     };
     fetchRestaurantSettings();
   }, []);
@@ -51,7 +61,7 @@ const ReceiptModal = ({ order, onClose }) => {
 
   // Auto-print Customer Receipt, Customer Token Slip & Kitchen KOT once when modal opens
   useEffect(() => {
-    if (!order) return;
+    if (!order || !settingsReady) return;
     const orderKey = String(order._id || order.invoiceNo || JSON.stringify(order.items));
     
     // Prevent duplicate auto-prints
@@ -59,11 +69,11 @@ const ReceiptModal = ({ order, onClose }) => {
       return;
     }
 
-    // Set locks immediately
-    printedOrderIdRef.current = orderKey;
-    autoPrintedOrders.add(orderKey);
+
 
     const timer = setTimeout(() => {
+      printedOrderIdRef.current = orderKey;
+      autoPrintedOrders.add(orderKey);
       try {
         const fullHTML = generatePrintableHTML();
         const tokenSlipHTML = generateTokenSlipHTML();
@@ -75,7 +85,7 @@ const ReceiptModal = ({ order, onClose }) => {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [order]);
+  }, [order, settingsReady]);
 
   if (!order) return null;
 
@@ -99,6 +109,7 @@ const ReceiptModal = ({ order, onClose }) => {
   };
 
   const logoSrc = restaurantDetails.logo ? (getAbsoluteLogo(restaurantDetails.logo) || restaurantDetails.logo) : "";
+  const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = new Date().toLocaleString();
   const dailyNo = order.dailyOrderNo != null ? order.dailyOrderNo : (order.invoiceNo ? order.invoiceNo.split('-').pop() : '1');
   const orderTypeStr = tableNo > 0 ? `Dine In - Table ${tableNo}` : `Takeaway${order.deliveryType ? ` (${order.deliveryType})` : ''}`;
@@ -173,7 +184,8 @@ const ReceiptModal = ({ order, onClose }) => {
           <style>
             body {
               font-family: 'Poppins', sans-serif;
-              width: 275px;
+              width: ${restaurantDetails.receiptPaperWidth === 58 ? 202 : 275}px;
+              font-size: ${restaurantDetails.receiptFontSize || 12}px;
               margin: 0;
               padding: 7.5px;
               background: #fff;
@@ -202,15 +214,7 @@ const ReceiptModal = ({ order, onClose }) => {
           </style>
         </head>
         <body>
-        <div class="text-center mb-2">
-          ${logoSrc ? `<img src="${logoSrc}" alt="Logo" style="max-width:180px; max-height:80px; width:auto; height:auto; object-fit:contain; display:inline-block;" />` : ''}
-        </div>
-        
-        <h3 class="text-center" style="font-size:20px; font-weight:bold; margin:6px 0;">${restaurantDetails.name}</h3>
-        <p class="text-center" style="font-size:12px; margin:4px 0;">${restaurantDetails.address}</p>
-        <p class="text-center" style="font-size:14px; font-weight:bold; margin:4px 0;">${restaurantDetails.phone}</p>
-        ${restaurantDetails.email ? `<p class="text-center" style="font-size:12px; margin:2px 0 10px 0;">${restaurantDetails.email}</p>` : ''}
-        
+        ${renderToStaticMarkup(<ReceiptBranding settings={restaurantDetails} logo={logoSrc} />)}
         <hr />
 
         <div class="text-center" style="font-size:18px; font-weight:bold; margin:6px 0; border:1px dashed #000; padding:4px 0;">
@@ -226,14 +230,14 @@ const ReceiptModal = ({ order, onClose }) => {
             <td style="width:95px; font-weight:bold; padding:2px 0; text-align:left; vertical-align:top;">Date:</td>
             <td style="padding:2px 0; text-align:left; vertical-align:top;">${now}</td>
           </tr>
-          <tr>
+          ${restaurantDetails.receiptShowCustomer !== false ? `<tr>
             <td style="width:95px; font-weight:bold; padding:2px 0; text-align:left; vertical-align:top;">Customer:</td>
             <td style="padding:2px 0; text-align:left; vertical-align:top;">${order.customerName || 'Walk-in'}</td>
           </tr>
           <tr>
             <td style="width:95px; font-weight:bold; padding:2px 0; text-align:left; vertical-align:top;">Phone:</td>
             <td style="padding:2px 0; text-align:left; vertical-align:top;">${order.customerPhone || 'N/A'}</td>
-          </tr>
+          </tr>` : ''}
           <tr>
             <td style="width:95px; font-weight:bold; padding:2px 0; text-align:left; vertical-align:top;">Order Type:</td>
             <td style="padding:2px 0; text-align:left; vertical-align:top; white-space:nowrap;">${orderTypeStr}</td>
@@ -269,22 +273,22 @@ const ReceiptModal = ({ order, onClose }) => {
             <td style="text-align:left; padding:4px 0;">Total:</td>
             <td style="text-align:right; padding:4px 0;">${symbol}${(order.totalPrice || 0).toFixed(2)}</td>
           </tr>
-          ${order.payment?.cash > 0 ? `
+          ${restaurantDetails.receiptShowPayment !== false && order.payment?.cash > 0 ? `
           <tr>
             <td style="text-align:left; padding:2px 0; color:#333;">Cash Paid:</td>
             <td style="text-align:right; padding:2px 0;">${symbol}${(order.payment.cash || 0).toFixed(2)}</td>
           </tr>` : ''}
-          ${order.payment?.card > 0 ? `
+          ${restaurantDetails.receiptShowPayment !== false && order.payment?.card > 0 ? `
           <tr>
             <td style="text-align:left; padding:2px 0; color:#333;">Card Payment ${order.payment.cardLast4 ? `(**** ${order.payment.cardLast4})` : ''}:</td>
             <td style="text-align:right; padding:2px 0;">${symbol}${(order.payment.card || 0).toFixed(2)}</td>
           </tr>` : ''}
-          ${order.payment?.bankTransfer > 0 ? `
+          ${restaurantDetails.receiptShowPayment !== false && order.payment?.bankTransfer > 0 ? `
           <tr>
             <td style="text-align:left; padding:2px 0; color:#333;">Bank Transfer:</td>
             <td style="text-align:right; padding:2px 0;">${symbol}${(order.payment.bankTransfer || 0).toFixed(2)}</td>
           </tr>` : ''}
-          ${order.payment ? `
+          ${restaurantDetails.receiptShowPayment !== false && order.payment ? `
           <tr style="border-top:1px dashed #666;">
             <td style="text-align:left; font-weight:bold; padding:3px 0;">Total Paid:</td>
             <td style="text-align:right; font-weight:bold; padding:3px 0;">${symbol}${((order.payment.totalPaid != null ? order.payment.totalPaid : (order.totalPrice || 0))).toFixed(2)}</td>
@@ -297,7 +301,7 @@ const ReceiptModal = ({ order, onClose }) => {
 
         <hr />
         ${noteSection}
-        <p class="text-center" style="font-size:15px; font-weight:bold; margin:8px 0 4px 0;">Thank you for your order!</p>
+        <p class="text-center" style="white-space:pre-wrap; font-size:15px; font-weight:bold; margin:8px 0 4px 0;">${escapeHTML(restaurantDetails.receiptFooter ?? 'Thank you for your order!')}</p>
         <p class="text-center" style="font-size:12px; margin:2px 0; color:#555;">Software By: Raxwo (Pvt) Ltd.</p>
         <p class="text-center" style="font-size:12px; margin:2px 0; color:#555;">Contact: 074 357 3333</p>
         <hr />
@@ -503,7 +507,7 @@ const ReceiptModal = ({ order, onClose }) => {
   const exportToPDF = () => {
     const input = document.getElementById("receipt-content");
     if (!input) {
-      alert("Receipt not found");
+      notify("Receipt not found");
       return;
     }
 
@@ -538,7 +542,7 @@ const ReceiptModal = ({ order, onClose }) => {
       }}
     >
       {/* Control Buttons Bar */}
-      <div className="text-center mb-3 d-print-none bg-white p-3 rounded shadow-sm" style={{ maxWidth: "560px", width: "100%" }}>
+      <div className="text-center mb-3 d-print-none receipt-toolbar" style={{ maxWidth: "560px", width: "100%" }}>
         {/* Tab Switcher */}
         <div className="btn-group w-100 mb-3" role="group">
           <button
@@ -550,14 +554,14 @@ const ReceiptModal = ({ order, onClose }) => {
           </button>
           <button
             type="button"
-            className={`btn fw-bold ${activeTab === "token" ? "btn-info text-white" : "btn-outline-info text-dark"}`}
+            className={`btn fw-bold ${activeTab === "token" ? "btn-primary" : "btn-outline-primary"}`}
             onClick={() => setActiveTab("token")}
           >
             🎟️ Customer Token
           </button>
           <button
             type="button"
-            className={`btn fw-bold ${activeTab === "kot" ? "btn-warning" : "btn-outline-warning text-dark"}`}
+            className={`btn fw-bold ${activeTab === "kot" ? "btn-primary" : "btn-outline-primary"}`}
             onClick={() => setActiveTab("kot")}
           >
             🍳 Kitchen KOT
@@ -566,15 +570,24 @@ const ReceiptModal = ({ order, onClose }) => {
 
         {/* Action Buttons */}
         <div className="d-flex flex-wrap justify-content-center gap-2">
-          <button onClick={onClose} className="btn btn-secondary btn-sm px-3">
+          <button type="button" className="btn btn-outline-secondary btn-sm px-3" disabled={isSendingSms || !customerPhone || !order?._id} onClick={async () => {
+            const contact = /^0\d{9}$/.test(String(customerPhone)) ? `+94${String(customerPhone).slice(1)}` : String(customerPhone || '');
+            setIsSendingSms(true);
+            try {
+              await axios.post(`${API_BASE_URL}/api/admin/sms/send`, { contact, message: `${restaurantDetails.name}: Thank you for your order ${order.invoiceNo}. Total ${symbol}${Number(totalPrice || 0).toFixed(2)}. Keep this message for your records.` }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+              notify('Receipt SMS sent');
+            } catch (error) { notify(error.response?.data?.error || 'Could not send receipt SMS'); }
+            finally { setIsSendingSms(false); }
+          }}>{isSendingSms ? 'Sending SMS…' : 'Text receipt'}</button>
+          <button onClick={onClose} className="btn btn-outline-secondary btn-sm px-3">
             ❌ Close
           </button>
-          <button onClick={exportToPDF} className="btn btn-outline-dark btn-sm px-3">
+          <button onClick={exportToPDF} className="btn btn-outline-secondary btn-sm px-3">
             📄 PDF
           </button>
           <button
-            className="btn btn-success btn-sm px-3 fw-bold"
-            disabled={isPrinting}
+            className="btn btn-primary btn-sm px-3 fw-bold"
+            disabled={isPrinting || !settingsReady}
             onClick={() => {
               if (isPrinting) return;
               setIsPrinting(true);
@@ -591,8 +604,8 @@ const ReceiptModal = ({ order, onClose }) => {
             🖨️ {isPrinting ? "Printing..." : "Bill + Token"}
           </button>
           <button
-            className="btn btn-outline-success btn-sm px-3"
-            disabled={isPrinting}
+            className="btn btn-outline-secondary btn-sm px-3"
+            disabled={isPrinting || !settingsReady}
             onClick={() => {
               if (isPrinting) return;
               setIsPrinting(true);
@@ -607,8 +620,8 @@ const ReceiptModal = ({ order, onClose }) => {
             🧾 Bill Only
           </button>
           <button
-            className="btn btn-info text-white btn-sm px-3 fw-bold"
-            disabled={isPrinting}
+            className="btn btn-outline-secondary btn-sm px-3 fw-semibold"
+            disabled={isPrinting || !settingsReady}
             onClick={() => {
               if (isPrinting) return;
               setIsPrinting(true);
@@ -623,8 +636,8 @@ const ReceiptModal = ({ order, onClose }) => {
             🎟️ Token Only
           </button>
           <button
-            className="btn btn-warning btn-sm px-3 fw-bold text-dark"
-            disabled={isPrinting}
+            className="btn btn-outline-secondary btn-sm px-3 fw-semibold"
+            disabled={isPrinting || !settingsReady}
             onClick={() => {
               if (isPrinting) return;
               setIsPrinting(true);
@@ -639,8 +652,8 @@ const ReceiptModal = ({ order, onClose }) => {
             🍳 Kitchen KOT
           </button>
           <button
-            className="btn btn-primary btn-sm px-3 fw-bold"
-            disabled={isPrinting}
+            className="btn btn-dark btn-sm px-3 fw-bold"
+            disabled={isPrinting || !settingsReady}
             onClick={() => {
               if (isPrinting) return;
               setIsPrinting(true);
@@ -662,43 +675,19 @@ const ReceiptModal = ({ order, onClose }) => {
       {/* Dynamic Receipt Content */}
       <div
         id="receipt-content"
+        className="receipt-paper"
         style={{
-          maxWidth: "295px",
+          maxWidth: restaurantDetails.receiptPaperWidth === 58 ? "220px" : "295px",
           width: "100%",
-          background: "#fff",
-          border: "1px solid #ccc",
-          borderRadius: "8px",
           padding: "10px",
           lineHeight: 1.4,
-          fontFamily: "Calibri, sans-serif",
-          boxShadow: "0 4px 15px rgba(0,0,0,0.2)"
+          fontSize: `${restaurantDetails.receiptFontSize || 12}px`
         }}
       >
         {activeTab === "bill" ? (
           /* =================== CUSTOMER BILL VIEW =================== */
           <>
-            <div className="text-center mb-2">
-              {logoSrc ? (
-                <img
-                  src={logoSrc}
-                  alt="Logo"
-                  style={{
-                    maxWidth: '180px',
-                    maxHeight: '80px',
-                    width: 'auto',
-                    height: 'auto',
-                    display: 'inline-block',
-                    objectFit: 'contain'
-                  }}
-                />
-              ) : null}
-            </div>
-            <h3 className="mb-1 fs-5 text-center"><strong>{restaurantDetails.name}</strong></h3>
-            <p className="mb-0 text-center" style={{ fontSize: "13px" }}>{restaurantDetails.address}</p>
-            <p className="mb-0 text-center" style={{ fontSize: "14px" }}><strong>{restaurantDetails.phone}</strong></p>
-            {restaurantDetails.email && (
-              <p className="mb-2 text-center" style={{ fontSize: "12px", color: "#666" }}>{restaurantDetails.email}</p>
-            )}
+            <ReceiptBranding settings={restaurantDetails} logo={logoSrc} />
             <hr style={{ margin: "8px 0" }}/>
 
             <div className="text-center fw-bold py-1 mb-2" style={{ fontSize: "17px", border: "1px dashed #000" }}>
@@ -715,14 +704,14 @@ const ReceiptModal = ({ order, onClose }) => {
                   <td style={{ width: "90px", fontWeight: "bold", padding: "2px 0" }}>Date:</td>
                   <td style={{ padding: "2px 0" }}>{now}</td>
                 </tr>
-                <tr>
+                {restaurantDetails.receiptShowCustomer !== false && <><tr>
                   <td style={{ width: "90px", fontWeight: "bold", padding: "2px 0" }}>Customer:</td>
                   <td style={{ padding: "2px 0" }}>{customerName || 'Walk-in'}</td>
                 </tr>
                 <tr>
                   <td style={{ width: "90px", fontWeight: "bold", padding: "2px 0" }}>Phone:</td>
                   <td style={{ padding: "2px 0" }}>{customerPhone || 'N/A'}</td>
-                </tr>
+                </tr></>}
                 <tr>
                   <td style={{ width: "90px", fontWeight: "bold", padding: "2px 0" }}>Order Type:</td>
                   <td style={{ padding: "2px 0", whiteSpace: "nowrap" }}>{orderTypeStr}</td>
@@ -784,7 +773,7 @@ const ReceiptModal = ({ order, onClose }) => {
             <hr style={{ margin: "8px 0" }}/>
             <h5 className="text-end fs-6 mb-2"><strong>Total: {symbol}{totalPrice?.toFixed(2)}</strong></h5>
 
-            {order.payment && (
+            {restaurantDetails.receiptShowPayment !== false && order.payment && (
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", margin: "4px 0 8px 0" }}>
                 <tbody>
                   {order.payment.cash > 0 && (
@@ -823,7 +812,7 @@ const ReceiptModal = ({ order, onClose }) => {
               </table>
             )}
 
-            <p className="text-center mb-1 fw-bold" style={{ fontSize: "15px" }}>Thank you for your order!</p>
+            <p className="text-center mb-1 fw-bold" style={{ fontSize: "15px", whiteSpace: "pre-wrap" }}>{restaurantDetails.receiptFooter ?? 'Thank you for your order!'}</p>
             <p className="text-center mb-0" style={{ fontSize: "12px", color: "#555" }}>Software By: Raxwo (Pvt) Ltd.</p>
             <p className="text-center mb-1" style={{ fontSize: "12px", color: "#555" }}>Contact: 074 357 3333</p>
             <hr style={{ margin: "8px 0" }}/>

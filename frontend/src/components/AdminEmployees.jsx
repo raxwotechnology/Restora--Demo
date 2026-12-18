@@ -3,9 +3,15 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "./AdminEmployees.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUserTie as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaUserTie as EmptyFaUserTie } from "react-icons/fa";
 
 const AdminEmployees = () => {
   const [employees, setEmployees] = useState([]);
@@ -23,7 +29,7 @@ const AdminEmployees = () => {
         setLoading(false);
       } catch (err) {
         console.error("Failed to load employees:", err.message);
-        alert("Failed to load employees");
+        notify("Failed to load employees");
         setLoading(false);
       }
     };
@@ -58,7 +64,7 @@ const AdminEmployees = () => {
     const input = document.getElementById("employee-table");
 
     if (!input) {
-      alert("Could not find table to export.");
+      notify("Could not find table to export.");
       return;
     }
 
@@ -73,8 +79,8 @@ const AdminEmployees = () => {
     });
   };
 
-  const handleDelete = (id) => {
-    if (!window.confirm("Are you sure you want to delete this employee?")) return;
+  const handleDelete = async (id) => {
+    if (!await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this employee?", confirmText: "Delete" })) return;
 
     axios
       .delete(`${API_BASE_URL}/api/auth/employee/${id}`, {
@@ -94,7 +100,7 @@ const AdminEmployees = () => {
 
   return (
     <div className="container py-4 mobile-scroll-container">
-      <h2 className="mb-4 fw-bold border-bottom pb-2 text-primary">Manage Employees</h2>
+      <PageHero icon={HeroIcon} title="Manage Employees" />
 
       {/* Actions */}
       <div className="mb-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
@@ -107,10 +113,10 @@ const AdminEmployees = () => {
 
         {/* Right side: Export buttons */}
         <div className="d-flex gap-2">
-          <button className="btn btn-outline-success" onClick={exportToExcel}>
+          <button className="btn btn-outline-secondary" onClick={exportToExcel}>
             📊 Export to Excel
           </button>
-          <button className="btn btn-outline-danger" onClick={exportToPDF}>
+          <button className="btn btn-outline-secondary" onClick={exportToPDF}>
             🧾 Export to PDF
           </button>
         </div>
@@ -119,11 +125,11 @@ const AdminEmployees = () => {
       {/* Employee Table */}
       {loading && <p className="text-info">Loading employees...</p>}
       {!loading && employees.length === 0 && (
-        <p className="text-muted">No employees found.</p>
+        <EmptyState icon={EmptyFaUserTie} title="No employees yet" text="Add your first team member to get started." actionLabel="Add employee" actionTo="/admin/employee/new" />
       )}
 
-      <div className="table-responsive rounded shadow-sm border">
-        <table className="table table-hover align-middle table-bordered mb-0">
+      <div className="table-responsive data-card">
+        <table className="table table-hover align-middle mb-0">
           <thead className="table-primary">
             <tr>
               <th>ID</th>

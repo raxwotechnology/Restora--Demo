@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import { updateFavicon, notifySettingsUpdated } from "../utils/updateFavicon";
-import LogoImage from "../upload/logo.png";
+import { useTheme, DEFAULT_PALETTE } from "../context/ThemeContext";
+import { Link } from "react-router-dom";
+import PaletteSettings from "./PaletteSettings";
+import { normalizePalette } from "../utils/palette";
+import PageHero from "./PageHero";
+import { FaCog as HeroIcon } from "react-icons/fa";
+import PageSkeleton from "./Skeleton";
 
 const RestaurantSettings = () => {
+  const { setPalette } = useTheme();
+  const [palette, setDraftPalette] = useState(DEFAULT_PALETTE);
   const [name, setName] = useState("Swetha Cafe & Restaurant");
   const [address, setAddress] = useState("337C, Galle Road, Mt. Lavinia");
   const [phone, setPhone] = useState("0769 886 887");
@@ -25,6 +33,7 @@ const RestaurantSettings = () => {
           headers: { Authorization: `Bearer ${token}` }
         });
 
+        setDraftPalette(normalizePalette(res.data));
         setName(res.data.name || "Swetha Cafe & Restaurant");
         setAddress(res.data.address || "337C, Galle Road, Mt. Lavinia");
         setPhone(res.data.phone || "0769 886 887");
@@ -68,7 +77,7 @@ const RestaurantSettings = () => {
       const token = localStorage.getItem("token");
       await axios.put(
         `${API_BASE_URL}/api/auth/settings/restaurant`,
-        { name, address, phone, email, logo },
+        { name, address, phone, email, logo, ...palette },
         {
           headers: { Authorization: `Bearer ${token}` }
         }
@@ -77,6 +86,7 @@ const RestaurantSettings = () => {
       if (logo) {
         updateFavicon(logo);
       }
+      setPalette(palette);
       notifySettingsUpdated();
       toast.success("Restaurant settings updated successfully!");
     } catch (err) {
@@ -88,21 +98,21 @@ const RestaurantSettings = () => {
   };
 
   if (loading) {
-    return (
-      <div className="container py-5 text-center">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
+    return <PageSkeleton kpis={0} rows={4} cols={2} />;
   }
 
   return (
-    <div className="container py-4" style={{ maxWidth: "600px" }}>
-      <h2 className="mb-4 fw-bold text-success border-bottom pb-2">🏢 Restaurant Configuration</h2>
+    <div className="container py-4" style={{ maxWidth: "980px" }}>
+      <PageHero icon={HeroIcon} title="Restaurant Configuration" />
 
       <div className="card shadow-sm p-4">
         <form onSubmit={handleSave}>
+          <section className="mb-4 pb-4 border-bottom">
+            <h3 className="h5">Bill customization</h3>
+            <p className="text-muted">Manage receipt messages, business details and layout with a live preview.</p>
+            <Link className="btn btn-outline-secondary" to="/admin/bill-customization">Customize bills</Link>
+          </section>
+          <PaletteSettings value={palette} onChange={setDraftPalette} disabled={saving} />
           <div className="mb-3">
             <label className="form-label fw-semibold">Restaurant Name</label>
             <input
@@ -199,14 +209,13 @@ const RestaurantSettings = () => {
 
           <button
             type="submit"
-            className="btn btn-success w-100 fw-bold py-2"
+            className="btn btn-primary fw-bold py-2"
             disabled={saving}
           >
             {saving ? "Saving Changes..." : "💾 Save Settings"}
           </button>
         </form>
       </div>
-      <ToastContainer />
     </div>
   );
 };

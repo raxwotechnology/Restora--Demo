@@ -3,6 +3,11 @@ import axios from "axios";
 import "./KitchenLanding.css";
 import "../styles/GlobalDesignSystem.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaFireAlt } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import { CardGridSkeleton } from "./Skeleton";
 
 const KitchenLanding = () => {
   const [orders, setOrders] = useState([]);
@@ -87,7 +92,7 @@ const KitchenLanding = () => {
 
       setOrders((prev) => prev.filter((o) => o._id !== id));
     } catch (err) {
-      alert("❌ Failed to update order status");
+      notify("❌ Failed to update order status");
     }
   };
 
@@ -96,9 +101,7 @@ const KitchenLanding = () => {
     const liveOrderIds = liveOrders.map((order) => order._id);
     if (liveOrderIds.length === 0) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to mark all ${liveOrderIds.length} order(s) as Ready?`
-    );
+    const confirmed = await confirmDialog({ title: "Update status", message: `Are you sure you want to mark all ${liveOrderIds.length} order(s) as Ready?`, confirmText: "Yes, continue" });
     if (!confirmed) return;
 
     setIsBulkUpdating(true); // 🔵 Start loading
@@ -132,10 +135,10 @@ const KitchenLanding = () => {
       setOrders((prev) =>
         prev.filter((order) => !liveOrderIds.includes(order._id))
       );
-      alert(`✅ ${liveOrderIds.length} order(s) marked as Ready!`);
+      notify(`✅ ${liveOrderIds.length} order(s) marked as Ready!`);
     } catch (err) {
       console.error("Bulk update error:", err);
-      alert("⚠️ Some orders may not have updated. Check console.");
+      notify("⚠️ Some orders may not have updated. Check console.");
     } finally {
       setIsBulkUpdating(false); // 🔴 Stop loading
     }
@@ -147,17 +150,11 @@ const KitchenLanding = () => {
 
   return (
     <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h2 className="mb-1 text-primary fw-bold">Live Kitchen Orders</h2>
-          <p className="text-muted mb-0">Manage and track active orders</p>
-        </div>
-      </div>
-
-      {liveOrders.length > 0 && !loading && (
-        <div className="d-flex justify-content-end mb-4">
+      <PageHero icon={FaFireAlt} title="Live Kitchen Orders" subtitle="Manage and track active orders">
+        <span className="chip chip-amber chip-upper">{liveOrders.length} active</span>
+        {liveOrders.length > 0 && !loading && (
           <button
-            className="btn btn-success d-flex align-items-center"
+            className="btn btn-primary d-flex align-items-center"
             onClick={markAllAsReady}
             disabled={isBulkUpdating || liveOrders.length === 0}
           >
@@ -170,24 +167,17 @@ const KitchenLanding = () => {
               `Mark All ${liveOrders.length} Order(s) as Ready`
             )}
           </button>
-        </div>
-      )}
+        )}
+      </PageHero>
 
       {/* Loading State */}
       {loading ? (
-        <div className="text-center my-5">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading live orders...</span>
-          </div>
-          <p className="mt-2 text-muted">Fetching active kitchen orders...</p>
-        </div>
+        <CardGridSkeleton count={6} />
       ) : liveOrders.length === 0 ? (
-        <div className="text-center my-5">
-          <div className="mb-3">
-            <span style={{ fontSize: "3rem" }}>✅</span>
-          </div>
-          <h5 className="text-muted">All caught up!</h5>
-          <p className="text-muted">No pending or processing orders at the moment.</p>
+        <div className="empty-state">
+          <div className="empty-state-icon">✅</div>
+          <h5 className="empty-state-title">All caught up!</h5>
+          <p className="empty-state-description">No pending or processing orders at the moment.</p>
         </div>
       ) : isBulkUpdating ? (
         <div className="text-center my-5">
@@ -209,13 +199,12 @@ const KitchenLanding = () => {
             return (
               <div key={order._id} className="col-md-6 col-lg-4">
                 <div
-                  className={`card h-100 ${isOverdue ? "border border-danger" : "border"
-                    }`}
+                  className={`ticket-card h-100 ${isOverdue ? "ticket-overdue" : ""}`}
                 >
-                  <div className="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div className="ticket-head flex-wrap">
                     <div>
                       <span className="fw-semibold">Order #{order._id.slice(-5)}</span>
-                      <span className={`badge ${isOverdue ? "badge-danger" : "badge-warning"} ms-2`}>{order.status}</span>
+                      <span className={`chip ${isOverdue ? "chip-red" : "chip-amber"} ms-2`}>{order.status}</span>
                     </div>
                     <div className="d-flex align-items-center">
                       <div className="countdown-ring">
@@ -226,7 +215,7 @@ const KitchenLanding = () => {
                             cy="12"
                             r="10"
                             fill="none"
-                            stroke="#e2e8f0"
+                            stroke="var(--border-medium)"
                             strokeWidth="2"
                           />
                           {/* Progress Arc */}
@@ -235,7 +224,7 @@ const KitchenLanding = () => {
                             cy="12"
                             r="10"
                             fill="none"
-                            stroke={isOverdue ? "#ef4444" : "#10b981"}
+                            stroke={isOverdue ? "var(--danger)" : "var(--primary)"}
                             strokeWidth="2"
                             strokeDasharray="62.83"
                             strokeDashoffset={62.83 * (getDashOffset(timeRemaining, timeLimit) / 100)}
@@ -250,16 +239,16 @@ const KitchenLanding = () => {
                     </div>
                   </div>
 
-                  <div className="card-body">
+                  <div className="ticket-body">
                     <p className="mb-2">
                       <strong>Customer:</strong> {order.customerName || "Walk-in"}
                     </p>
                     <p className="mb-3">
                       <strong>Table / Type:</strong>{" "}
                       {order.tableNo > 0 ? (
-                        <span className="badge badge-primary">Table {order.tableNo}{order.waiterName ? ` - ${order.waiterName}` : ""}</span>
+                        <span className="chip chip-red">Table {order.tableNo}{order.waiterName ? ` - ${order.waiterName}` : ""}</span>
                       ) : (
-                        <span className="badge badge-info">
+                        <span className="chip chip-blue">
                           Takeaway ({order.deliveryType})
                         </span>
                       )}
@@ -272,13 +261,13 @@ const KitchenLanding = () => {
                           className="list-group-item d-flex justify-content-between"
                         >
                           {item.name}
-                          <span className="badge badge-secondary">{item.quantity}</span>
+                          <span className="chip chip-slate">{item.quantity}</span>
                         </li>
                       ))}
                     </ul>
 
                     <button
-                      className={`btn w-100 ${orderIsFromToday ? "btn-success" : "btn-danger"
+                      className={`btn w-100 ${orderIsFromToday ? "btn-primary" : "btn-danger"
                         }`}
                       onClick={() => markAsReady(order._id)}
                     >

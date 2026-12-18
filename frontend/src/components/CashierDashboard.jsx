@@ -7,14 +7,26 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
 // import "./DailyReport.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaBookOpen } from "react-icons/fa";
+import { useTheme } from "../context/ThemeContext";
+import { notify } from "../utils/dialogs";
+import PageSkeleton from "./Skeleton";
+import EmptyState from "./EmptyState";
+import { FaShoppingCart as EmptyFaShoppingCart } from "react-icons/fa";
+import CountUp from "./CountUp";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 const DailyReport = () => {
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    return today.toISOString().split("T")[0];
-  });
+  const { theme, chartColors } = useTheme();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [range, setRange] = useState({ from: today, to: today });
+  const selectedDate = range.from === range.to ? range.from : `${range.from} to ${range.to}`;
+  const [error, setError] = useState('');
+  const requestSequence = useRef(0);
 
   const [summary, setSummary] = useState({
     totalOrders: 0,
@@ -34,13 +46,12 @@ const DailyReport = () => {
   const page1Ref = useRef();
   const page2ContainerRef = useRef();
 
-  const fetchData = async (dateStr) => {
-    setLoading(true);
-    const token = localStorage.getItem("token");
-    const date = new Date(dateStr);
-    const startDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)).toISOString();
-    const endDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)).toISOString();
-
+  const fetchData = async (dates) => {
+    const sequence = ++requestSequence.current;
+    setLoading(true); setError('');
+    const token = localStorage.getItem('token');
+    const startDate = new Date(`${dates.from}T00:00:00+05:30`).toISOString();
+    const endDate = new Date(`${dates.to}T23:59:59.999+05:30`).toISOString();
     try {
       const [summaryRes, ordersRes] = await Promise.all([
         axios.get(`${API_BASE_URL}/api/auth/admin/summary`, {
@@ -53,12 +64,20 @@ const DailyReport = () => {
         })
       ]);
 
+      const ordersArray = [...(ordersRes.data.orders || ordersRes.data)];
+      for (let page = 2; page <= (ordersRes.data.totalPages || 1); page++) {
+        if (sequence !== requestSequence.current) return;
+        const next = await axios.get(`${API_BASE_URL}/api/auth/orders`, { headers: { Authorization: `Bearer ${token}` }, params: { startDate, endDate, limit: 1000, page } });
+        ordersArray.push(...next.data.orders);
+      }
+      if (sequence !== requestSequence.current) return;
       setSummary(summaryRes.data);
-      const ordersArray = ordersRes.data.orders || ordersRes.data;
       setOrders(ordersArray);
     } catch (err) {
+      if (sequence !== requestSequence.current) return;
+      setError("Could not load the report. Please try again.");
       console.error("Failed to load report:", err.message);
-      alert("Failed to load report data");
+      notify("Failed to load report data");
       setSummary({
         totalOrders: 0,
         totalOrdersIncome: 0,
@@ -70,17 +89,14 @@ const DailyReport = () => {
       });
       setOrders([]);
     } finally {
-      setLoading(false);
+      if (sequence === requestSequence.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData(selectedDate);
-  }, [selectedDate]);
-
-  const handleDateChange = (e) => {
-    setSelectedDate(e.target.value);
-  };
+    fetchData(range);
+    return () => { requestSequence.current++; };
+  }, [range]);
 
   const formatCurrency = (value) => {
     const num = parseFloat(value);
@@ -95,7 +111,7 @@ const DailyReport = () => {
     datasets: [{
       label: "Order Status",
       data: Object.keys(summary.statusCounts).length > 0 ? Object.values(summary.statusCounts) : [1],
-      backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"],
+      backgroundColor: chartColors,
       hoverOffset: 4
     }]
   };
@@ -109,7 +125,7 @@ const DailyReport = () => {
         summary.paymentBreakdown.card || 0,
         summary.paymentBreakdown.bank || 0
       ],
-      backgroundColor: ["#4CAF50", "#2196F3", "#FF9800"]
+      backgroundColor: chartColors.slice(0, 3)
     }]
   };
 
@@ -118,7 +134,7 @@ const DailyReport = () => {
     datasets: [{
       label: "Expenses",
       data: [summary.totalOtherExpenses || 0],
-      backgroundColor: ["#FF9F40"]
+      backgroundColor: [chartColors[2]]
     }]
   };
 
@@ -257,7 +273,7 @@ const DailyReport = () => {
       pdf.save(`daily_report_${selectedDate}.pdf`);
     } catch (err) {
       console.error("PDF export failed:", err);
-      alert("Failed to generate PDF. Try with fewer orders.");
+      notify("Failed to generate PDF. Try with fewer orders.");
     } finally {
       setIsExportingPDF(false);
       setPdfProgress(0);
@@ -265,40 +281,24 @@ const DailyReport = () => {
   };
 
   if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-100">
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-3">Loading Daily Report...</p>
-        </div>
-      </div>
-    );
+    return <PageSkeleton kpis={4} rows={5} cols={5} />;
   }
 
   return (
     <div className="container my-4">
       {/* HEADER & DATE FILTER */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="text-primary fw-bold">📊 Daily Report</h2>
-      </div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <label htmlFor="reportDate" className="form-label me-2">Select Date:</label>
-          <input
-            type="date"
-            id="reportDate"
-            className="form-control d-inline-block"
-            style={{ width: "180px" }}
-            value={selectedDate}
-            onChange={handleDateChange}
-          />
-        </div>
+      <PageHero icon={FaBookOpen} title="Daily Report" subtitle="Sales, expenses and orders for a day or date range. Timezone: Asia/Colombo." />
+      <div className="filter-card justify-content-between">
+        <form className="d-flex flex-wrap gap-2 align-items-end" onSubmit={e => { e.preventDefault(); if ((new Date(to) - new Date(from)) / 86400000 > 365) { setError('Select a range of 366 days or fewer.'); return; } setRange({ from, to }); }}>
+          <label>From<input required type="date" className="form-control" value={from} max={to} onChange={e => setFrom(e.target.value)} /></label>
+          <label>To<input required type="date" className="form-control" value={to} min={from} onChange={e => setTo(e.target.value)} /></label>
+          <button className="btn btn-primary" disabled={!from || !to || from > to}>Apply range</button>
+          <button type="button" className="btn btn-light" onClick={() => { setFrom(today); setTo(today); setRange({ from: today, to: today }); }}>Today</button>
+        </form>
         <button
-          className="btn btn-danger position-relative"
+          className="btn btn-outline-secondary position-relative"
           onClick={exportFullReport}
-          disabled={isExportingPDF}
+          disabled={isExportingPDF || !!error}
         >
           📄 Export Full Report (PDF)
           {isExportingPDF && (
@@ -310,9 +310,10 @@ const DailyReport = () => {
         </button>
       </div>
 
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {/* ===== PAGE 1: SUMMARY & GRAPHS ===== */}
       <div ref={page1Ref} className="p-3 bg-white rounded shadow-sm mb-4">
-        <h4 className="text-center mb-4">📊 Summary for {selectedDate}</h4>
+        <h4 className="text-center mb-4">Summary for {selectedDate}</h4>
 
         {/* === MAIN METRIC CARDS === */}
         <div className="row g-3 mb-4">
@@ -323,11 +324,13 @@ const DailyReport = () => {
             { label: "Other Expenses", value: `${symbol}${formatCurrency(summary.totalOtherExpenses)}`, color: "danger", icon: "🔧" }
           ].map((card, idx) => (
             <div className="col-md-3" key={idx}>
-              <div className={`card bg-${card.color} text-white shadow-sm h-100`}>
-                <div className="card-body text-center">
-                  <div className="fs-3">{card.icon}</div>
-                  <h6 className="mt-2 fw-bold">{card.label}</h6>
-                  <h5 className="fw-bold">{card.value}</h5>
+              <div className={`card kpi-card h-100 ${card.label === "Orders Income" ? "system-featured-card" : ""}`}>
+                <div className="card-body">
+                  <div className="kpi-top">
+                    <span className={`kpi-icon tone-${card.color === "primary" ? "red" : card.color === "danger" ? "amber" : "green"}`}>{card.icon}</span>
+                  </div>
+                  <div className="kpi-label">{card.label}</div>
+                  <div className="kpi-value"><CountUp value={card.value} /></div>
                 </div>
               </div>
             </div>
@@ -340,7 +343,7 @@ const DailyReport = () => {
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold mb-2">🍽️ Top Ordered Menu Items</h6>
+                <h6 className="fw-bold mb-2">Top Ordered Menu Items</h6>
                 {summary.topMenus.length === 0 ? (
                   <p className="text-muted small mb-0">No items sold</p>
                 ) : (
@@ -363,10 +366,11 @@ const DailyReport = () => {
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold mb-2">📌 Order Summary</h6>
+                <h6 className="fw-bold mb-2">Order Summary</h6>
                 {Object.keys(summary.statusCounts).length === 0 ? (
                   <p className="text-muted small mb-0">No orders</p>
                 ) : (
+                  <div className="table-responsive">
                   <table className="table table-sm mb-0">
                     <tbody>
                       {Object.entries(summary.statusCounts).map(([status, count]) => (
@@ -377,6 +381,7 @@ const DailyReport = () => {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 )}
               </div>
             </div>
@@ -386,7 +391,8 @@ const DailyReport = () => {
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold mb-2">💸 Payment Summary</h6>
+                <h6 className="fw-bold mb-2">Payment Summary</h6>
+                <div className="table-responsive">
                 <table className="table table-sm mb-0">
                   <tbody>
                     <tr>
@@ -405,6 +411,7 @@ const DailyReport = () => {
                     </tr>
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
           </div>
@@ -415,24 +422,24 @@ const DailyReport = () => {
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold text-center mb-3">📦 Order Status</h6>
-                <Doughnut data={statusChartData} />
+                <h6 className="fw-bold text-center mb-3">Order Status</h6>
+                <Doughnut key={`${theme}-${chartColors.join()}`} data={statusChartData} />
               </div>
             </div>
           </div>
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold text-center mb-3">💳 Payment Methods</h6>
-                <Doughnut data={paymentChartData} />
+                <h6 className="fw-bold text-center mb-3">Payment Methods</h6>
+                <Doughnut key={`${theme}-${chartColors.join()}`} data={paymentChartData} />
               </div>
             </div>
           </div>
           <div className="col-md-4">
             <div className="card shadow-sm h-100">
               <div className="card-body">
-                <h6 className="fw-bold text-center mb-3">📊 Other Expenses</h6>
-                <Doughnut data={costChartData} options={{ plugins: { legend: { position: "bottom" } } }} />
+                <h6 className="fw-bold text-center mb-3">Other Expenses</h6>
+                <Doughnut key={`${theme}-${chartColors.join()}`} data={costChartData} options={{ plugins: { legend: { position: "bottom" } } }} />
               </div>
             </div>
           </div>
@@ -441,13 +448,13 @@ const DailyReport = () => {
 
       {/* ===== PAGE 2: ORDERS TABLE (UI) ===== */}
       <div ref={page2ContainerRef}>
-        <h4 className="text-center mb-3">📋 Order Details for {selectedDate}</h4>
+        <h4 className="text-center mb-3">Order Details for {selectedDate}</h4>
         {orders.length === 0 ? (
-          <p className="text-muted text-center">No orders found.</p>
+          <EmptyState icon={EmptyFaShoppingCart} title="No orders in this period" text="Choose another date range or take a new order." actionLabel="New order" actionTo="/cashier" />
         ) : (
           <div style={{ overflowX: "auto" }}>
-            <table className="table table-bordered table-hover align-middle">
-              <thead className="table-light">
+            <table className="table table-hover align-middle">
+              <thead>
                 <tr>
                   <th>Date</th>
                   <th>Customer</th>

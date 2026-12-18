@@ -2,6 +2,9 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUserPlus as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
 
 const AdminEmployeeRegister = () => {
   const navigate = useNavigate();
@@ -62,11 +65,11 @@ const AdminEmployeeRegister = () => {
         }
       );
 
-      alert("Employee registered successfully!");
+      notify("Employee registered successfully!");
       navigate("/admin/employees");
     } catch (err) {
       console.error("Registration failed:", err.response?.data || err.message);
-      alert("Failed to register employee");
+      notify("Failed to register employee");
     } finally {
       setLoading(false);
     }
@@ -76,7 +79,7 @@ const AdminEmployeeRegister = () => {
 
   return (
     <div className="container py-4">
-      <h3 className="mb-4 text-primary border-bottom pb-2">🧾 Register New Employee</h3>
+      <PageHero icon={HeroIcon} title="Register New Employee" />
 
       <form onSubmit={handleSubmit} className="bg-white p-4 shadow rounded-3">
         <div className="row g-4">
@@ -214,7 +217,7 @@ const AdminEmployeeRegister = () => {
           <div className="col-12 pt-3">
             <button
               type="submit"
-              className="btn btn-success w-100 py-2 fs-5 shadow-sm"
+              className="btn btn-success py-2 fs-5 shadow-sm"
               disabled={loading}
             >
               {loading ? "Registering..." : "✅ Register Employee"}

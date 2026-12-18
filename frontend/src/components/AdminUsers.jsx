@@ -4,9 +4,15 @@ import axios from "axios";
 import * as XLSX from "xlsx";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUsers as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaUsers as EmptyFaUsers } from "react-icons/fa";
 
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
@@ -48,7 +54,7 @@ const AdminUsers = () => {
     const input = document.getElementById("user-table");
 
     if (!input) {
-      alert("Table not found!");
+      notify("Table not found!");
       return;
     }
 
@@ -84,7 +90,7 @@ const AdminUsers = () => {
 
   // Deactivate user
   const handleDeactivate = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to deactivate this user?");
+    const confirmDelete = await confirmDialog({ title: "Deactivate user", message: "Are you sure you want to deactivate this user?", confirmText: "Deactivate" });
     if (!confirmDelete) return;
 
     try {
@@ -111,7 +117,7 @@ const AdminUsers = () => {
   };
 
   const handleReactivate = async (id) => {
-    if (!window.confirm("Are you sure you want to reactivate this user?")) return;
+    if (!await confirmDialog({ title: "Reactivate user", message: "Are you sure you want to reactivate this user?", confirmText: "Reactivate" })) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -133,15 +139,15 @@ const AdminUsers = () => {
 
   return (
     <div className="container my-4">
-      <h2 className="mb-4 fw-bold text-primary"> User Management</h2>
+      <PageHero icon={HeroIcon} title="User Management" />
 
       {/* Export Actions */}
       <div className="d-flex flex-wrap gap-3 mb-3 justify-content-between align-items-center">
         <div>
-          <button className="btn btn-outline-success me-2" onClick={exportToExcel}>
+          <button className="btn btn-outline-secondary me-2" onClick={exportToExcel}>
             📤 Export to Excel
           </button>
-          <button className="btn btn-outline-danger" onClick={exportToPDF}>
+          <button className="btn btn-outline-secondary" onClick={exportToPDF}>
             📄 Export to PDF
           </button>
         </div>
@@ -151,9 +157,9 @@ const AdminUsers = () => {
       </div>
 
       {/* User Table */}
-      <div className="table-responsive">
+      <div className="table-responsive data-card">
         <table id="user-table" className="table table-hover table-bordered align-middle shadow-sm">
-          <thead className="table-light">
+          <thead>
             <tr className="text-center">
               <th>Name</th>
               <th>Email</th>
@@ -166,9 +172,7 @@ const AdminUsers = () => {
           <tbody>
             {users.length === 0 ? (
               <tr>
-                <td colSpan="5" className="text-center text-muted py-4">
-                  🚫 No users found.
-                </td>
+                <td colSpan="5"><EmptyState compact icon={EmptyFaUsers} title="No users found" text="Try a different search or filter." /></td>
               </tr>
             ) : (
               users.map((user) => (
@@ -218,7 +222,6 @@ const AdminUsers = () => {
           </tbody>
         </table>
       </div>
-      <ToastContainer />
     </div>
   );
 

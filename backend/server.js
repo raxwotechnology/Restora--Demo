@@ -53,6 +53,10 @@ app.use(cors({
 connectDB();
 
 app.use("/api/auth", authRoute);
+app.use("/api/admin/banking", require("./routes/bankingRoutes"));
+app.use("/api/admin/sms", require("./routes/smsRoutes"));
+app.use("/api/branches", require("./routes/branchRoutes"));
+app.use("/api/admin/insights", require("./routes/insightsRoutes"));
 
 // Root route for Render health and browser verification
 app.get("/", (req, res) => {

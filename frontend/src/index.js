@@ -1,3 +1,4 @@
+import { installCurrencyTransport } from "./utils/currencyTransport";
 // main.jsx
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -7,7 +8,16 @@ import { AuthProvider } from "./context/auth-context";
 import App from "./App";
 import axios from "axios";
 import API_BASE_URL from "./api.js";
+import { Chart as ChartJS } from "chart.js";
+import { ThemeProvider } from "./context/ThemeContext";
+import DialogHost from "./components/DialogHost";
 import "./styles/GlobalDesignSystem.css";
+import "./styles/UiKit.css";
+import "./styles/Buttons.css";
+import "./styles/SystemTheme.css";
+
+// Poppins for all charts
+ChartJS.defaults.font.family = "Poppins, sans-serif";
 
 // Dynamically rewrite API URLs if REACT_APP_API_URL environment variable is provided
 const apiUrl = process.env.REACT_APP_API_URL;
@@ -26,12 +36,15 @@ if (apiUrl) {
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
-root.render(
+installCurrencyTransport().then(() => root.render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+        <DialogHost />
+      </BrowserRouter>
+    </ThemeProvider>
   </React.StrictMode>
-);
+));

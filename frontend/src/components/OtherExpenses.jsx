@@ -1,9 +1,15 @@
 // src/components/OtherExpenses.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaWallet as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaWallet as EmptyFaWallet } from "react-icons/fa";
 
 const OtherExpenses = () => {
   const [expenses, setExpenses] = useState([]);
@@ -50,7 +56,7 @@ const OtherExpenses = () => {
     const { category, amount, date } = newExpense;
 
     if (!category || !amount || !date) {
-      alert("Category, Amount, and Date are required");
+      notify("Category, Amount, and Date are required");
       return;
     }
 
@@ -108,7 +114,7 @@ const OtherExpenses = () => {
     const { category, amount, date } = editData;
 
     if (!category || !amount || !date) {
-      alert("All fields are required");
+      notify("All fields are required");
       return;
     }
 
@@ -133,7 +139,7 @@ const OtherExpenses = () => {
 
   // Delete an expense
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this expense?");
+    const confirmDelete = await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this expense?", confirmText: "Delete" });
     if (!confirmDelete) return;
 
     try {
@@ -152,7 +158,7 @@ const OtherExpenses = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-danger border-bottom pb-2">Other Expenses</h2>
+      <PageHero icon={HeroIcon} title="Other Expenses" />
 
       {/* Add Expense Form */}
       <form onSubmit={handleSubmit} className="p-4 bg-white border rounded shadow-sm mb-5">
@@ -224,7 +230,7 @@ const OtherExpenses = () => {
             />
           </div>
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-danger w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-primary py-2 fs-5">
               + Add Expense
             </button>
           </div>
@@ -316,7 +322,7 @@ const OtherExpenses = () => {
                     />
                   </div>
                   <div className="d-flex gap-2">
-                    <button type="submit" className="btn btn-danger w-100">
+                    <button type="submit" className="btn btn-primary">
                       Save Changes
                     </button>
                     <button
@@ -336,10 +342,10 @@ const OtherExpenses = () => {
 
       {/* Expenses Table */}
       <div className="mt-4">
-        <h4 className="mb-3 text-secondary">💸 Recent Expenses</h4>
-        <div className="table-responsive shadow-sm rounded border">
-          <table className="table table-bordered table-striped align-middle mb-0">
-            <thead className="table-dark">
+        <h4 className="mb-3 text-secondary">Recent Expenses</h4>
+        <div className="table-responsive data-card">
+          <table className="table align-middle mb-0">
+            <thead>
               <tr>
                 <th>Date</th>
                 <th>Category</th>
@@ -352,9 +358,7 @@ const OtherExpenses = () => {
             <tbody>
               {expenses.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="text-center text-muted py-4">
-                    No expenses found
-                  </td>
+                  <td colSpan="6"><EmptyState compact icon={EmptyFaWallet} title="No expenses recorded" text="Add an expense using the form above." /></td>
                 </tr>
               ) : (
                 expenses.map(expense => (
@@ -367,7 +371,7 @@ const OtherExpenses = () => {
                     <td className="text-center">
                       <div className="d-flex gap-2">
                         <button
-                          className="btn btn-sm btn-warning me-2"
+                          className="btn btn-sm btn-outline-secondary me-2"
                           onClick={() => openEditModal(expense)}
                           title="Edit Expense"
                         >
@@ -390,7 +394,6 @@ const OtherExpenses = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

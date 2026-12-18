@@ -1,9 +1,15 @@
 // src/components/KitchenBills.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaFileInvoice as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaFileInvoice as EmptyFaFileInvoice } from "react-icons/fa";
 
 const KitchenBills = () => {
   const [bills, setBills] = useState([]);
@@ -50,7 +56,7 @@ const KitchenBills = () => {
     const { type, amount, date } = newBill;
 
     if (!type || !amount || !date) {
-      alert("Type, Amount, and Date are required");
+      notify("Type, Amount, and Date are required");
       return;
     }
 
@@ -108,7 +114,7 @@ const KitchenBills = () => {
     const { type, amount, date } = editData;
 
     if (!type || !amount || !date) {
-      alert("All fields are required");
+      notify("All fields are required");
       return;
     }
 
@@ -133,7 +139,7 @@ const KitchenBills = () => {
 
   // Delete a bill
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this bill?");
+    const confirmDelete = await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this bill?", confirmText: "Delete" });
     if (!confirmDelete) return;
 
     try {
@@ -153,7 +159,7 @@ const KitchenBills = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-primary border-bottom pb-2">Restaurant Bills</h2>
+      <PageHero icon={HeroIcon} title="Restaurant Bills" />
 
       {/* Add Bill Form */}
       <form onSubmit={handleSubmit} className="p-4 bg-white border rounded shadow-sm mb-5">
@@ -225,7 +231,7 @@ const KitchenBills = () => {
             />
           </div>
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-success w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-success py-2 fs-5">
               + Add Bill
             </button>
           </div>
@@ -317,7 +323,7 @@ const KitchenBills = () => {
                     />
                   </div>
                   <div className="d-flex gap-2">
-                    <button type="submit" className="btn btn-primary w-100">
+                    <button type="submit" className="btn btn-primary">
                       Save Changes
                     </button>
                     <button
@@ -337,10 +343,10 @@ const KitchenBills = () => {
 
       {/* Bills Table */}
       <div className="mt-4">
-        <h4 className="mb-3 text-secondary">🧾 Recent Bills</h4>
-        <div className="table-responsive shadow-sm rounded border">
-          <table className="table table-bordered table-striped align-middle mb-0">
-            <thead className="table-dark">
+        <h4 className="mb-3 text-secondary">Recent Bills</h4>
+        <div className="table-responsive data-card">
+          <table className="table align-middle mb-0">
+            <thead>
               <tr>
                 <th>Date</th>
                 <th>Type</th>
@@ -353,9 +359,7 @@ const KitchenBills = () => {
             <tbody>
               {bills.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="text-center text-muted py-4">
-                    No bills found
-                  </td>
+                  <td colSpan="5"><EmptyState compact icon={EmptyFaFileInvoice} title="No bills yet" text="Add a restaurant bill using the form above." /></td>
                 </tr>
               ) : (
                 bills.map(bill => (
@@ -403,7 +407,6 @@ const KitchenBills = () => {
         </ul>
       </div> */}
 
-      <ToastContainer />
     </div>
   );
 };

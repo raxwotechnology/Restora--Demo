@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaCalendarCheck as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaCalendarCheck as EmptyFaCalendarCheck } from "react-icons/fa";
 
 const AttendanceDashboard = () => {
   const [summary, setSummary] = useState([]);
@@ -53,8 +57,7 @@ const AttendanceDashboard = () => {
 
   return (
     <div className="container my-4">
-      <h2 className="mb-2 fw-bold text-primary">Monthly Attendance Summary</h2>
-      <p className="mb-4 text-muted border-bottom pb-2">View total working hours per employee</p>
+      <PageHero icon={HeroIcon} title="Monthly Attendance Summary" subtitle="View total working hours per employee" />
 
       {/* Filters */}
       <div className="mb-4 d-flex flex-wrap gap-3 align-items-center">
@@ -86,11 +89,11 @@ const AttendanceDashboard = () => {
       {loading ? (
         <p>Loading...</p>
       ) : summary.length === 0 ? (
-        <p className="text-muted">No attendance records found.</p>
+        <EmptyState icon={EmptyFaCalendarCheck} title="No attendance records" text="Nothing recorded for this period yet." />
       ) : (
-        <div className="table-responsive">
+        <div className="table-responsive data-card">
           <table className="table table-hover align-middle">
-            <thead className="table-light">
+            <thead>
               <tr>
                 <th>Employee</th>
                 <th>First Day</th>
@@ -140,7 +143,6 @@ const AttendanceDashboard = () => {
         </div>
       )}
 
-      <ToastContainer />
     </div>
   );
 };

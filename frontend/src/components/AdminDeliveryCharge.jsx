@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaTruckLoading as HeroIcon } from "react-icons/fa";
 
 const AdminDeliveryCharge = () => {
   const [deliveryCharge, setDeliveryCharge] = useState({
@@ -66,7 +68,7 @@ const AdminDeliveryCharge = () => {
 
   return (
     <div className="container my-4">
-      <h2>Delivery Charge Settings</h2>
+      <PageHero icon={HeroIcon} title="Delivery Charge Settings" subtitle="Configure delivery charge" />
       <p className="text-muted">Set delivery charge for takeaway orders</p>
 
       {/* Form */}
@@ -104,7 +106,7 @@ const AdminDeliveryCharge = () => {
           </div>
 
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-primary w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-primary py-2 fs-5">
               Save Settings
             </button>
           </div>
@@ -133,7 +135,6 @@ const AdminDeliveryCharge = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

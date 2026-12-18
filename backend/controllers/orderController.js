@@ -25,6 +25,13 @@ exports.createOrder = async (req, res) => {
     payment, // { cash, card, bankTransfer, notes }
     waiterId
   } = req.body;
+  let branchId = null;
+  if (req.body.branchId) {
+    const Branch = require('../models/Branch');
+    const mongoose = require('mongoose');
+    if (!mongoose.isValidObjectId(req.body.branchId) || !await Branch.exists({ _id: req.body.branchId, active: true })) return res.status(400).json({ error: 'Select an active branch.' });
+    branchId = req.body.branchId;
+  }
 
   // const randomPart = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
   // const invoiceNo = `INV-${Date.now()}-${randomPart}`;
@@ -169,6 +176,7 @@ exports.createOrder = async (req, res) => {
     const dailyOrderNo = counter.seq;
 
     const newOrder = new Order({
+      branchId,
       invoiceNo,
       dailyOrderNo,
       customerName: finalCustomerName,
@@ -338,6 +346,8 @@ exports.exportOrdersToExcel = async (req, res) => {
   try {
     const orders = await Order.find(query).sort({ createdAt: -1 });
     const XLSX = require("xlsx");
+    const currency = await require("../models/CurrencySetting").findOne({}).lean();
+    const rate = currency?.exchangeRate || 1;
 
     const flatOrders = orders.flatMap(order =>
       order.items.map(i => ({
@@ -347,8 +357,9 @@ exports.exportOrdersToExcel = async (req, res) => {
         Table: order.tableNo,
         Item: i.name,
         Quantity: i.quantity,
-        Price: i.price,
-        TotalPrice: i.price * i.quantity,
+        Currency: currency?.currency || "USD",
+        Price: Number((i.price * rate).toFixed(2)),
+        TotalPrice: Number((i.price * i.quantity * rate).toFixed(2)),
         Status: order.status
       }))
     );

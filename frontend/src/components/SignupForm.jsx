@@ -3,6 +3,10 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import API_BASE_URL from "../api.js";
+import LogoFull from "../upload/logo-full.png";
+import "./LoginStyles.css";
+import ThemeToggle from "./ThemeToggle";
+import { notify } from "../utils/dialogs";
 
 const SignupForm = ({ role, title }) => {
   const [name, setName] = useState("");
@@ -22,19 +26,21 @@ const SignupForm = ({ role, title }) => {
         password,
         role,
       });
-      alert(`${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully!`);
+      notify(`${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully!`);
       navigate(`/${role}-login`);
     } catch (err) {
-      alert("Signup failed. Try again.");
+      notify("Signup failed. Try again.");
     } finally {
       setLoading(false); // 👈 Stop loading regardless of success/failure
     }
   };
 
   return (
-    <div className="d-flex justify-content-center align-items-center min-vh-100 bg-light">
-      <div className="card shadow-sm p-4" style={{ maxWidth: "400px", width: "100%" }}>
-        <h4 className="text-center mb-4">{title}</h4>
+    <div className="auth-page">
+      <ThemeToggle className="theme-toggle-floating" />
+      <div className="auth-card">
+        <img src={LogoFull} alt="Restora" className="auth-card-logo" />
+        <h4 className="auth-card-title">{title}</h4>
         <form onSubmit={handleSignup}>
           <div className="mb-3">
             <label htmlFor="name" className="form-label">Full Name</label>
@@ -77,7 +83,7 @@ const SignupForm = ({ role, title }) => {
           </div>
           <button
             type="submit"
-            className="btn btn-success w-100"
+            className="btn btn-primary w-100 btn-lg"
             disabled={loading} // 👈 Disable button while loading
           >
             {loading ? (

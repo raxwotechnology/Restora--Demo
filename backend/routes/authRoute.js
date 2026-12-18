@@ -83,6 +83,10 @@ router.put("/user/:id/role", authMiddleware(["admin"]), updateUserRole);
 router.put("/user/:id/deactivate", authMiddleware(["admin"]), deactivateUser);
 router.put("/user/reactivate/:id", authMiddleware(["admin"]), reactivateUser);
 
+const stockController = require("../controllers/stockController");
+router.get("/admin/stock", authMiddleware(["admin"]), stockController.list);
+router.patch("/admin/stock/:id", authMiddleware(["admin"]), stockController.adjust);
+
 // Menu Management
 router.get("/menus", authMiddleware(["admin", "kitchen", "cashier"]), getMenus);
 router.get("/menu/:id", authMiddleware(["admin", "kitchen", "cashier"]), getMenuById);
@@ -158,7 +162,8 @@ router.delete("/employee/:id", authMiddleware(["admin"]), employeeController.del
 router.get("/employees/next-id", authMiddleware(["admin"]), employeeController.getNextId);
 
 // Currency Settings
-router.get("/settings/currency", authMiddleware(["admin"]), currencyController.getCurrency);
+router.get("/settings/currency", authMiddleware(["admin", "cashier", "kitchen"]), currencyController.getCurrency);
+router.get("/settings/currency/quote", authMiddleware(["admin"]), currencyController.quoteCurrency);
 router.put("/settings/currency", authMiddleware(["admin"]), currencyController.updateCurrency);
 
 // Restaurant Settings

@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Select from "react-select";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaMoneyCheckAlt as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaMoneyCheckAlt as EmptyFaMoneyCheckAlt } from "react-icons/fa";
 
 const SalaryPage = () => {
   const [employees, setEmployees] = useState([]);
@@ -29,7 +34,7 @@ const SalaryPage = () => {
       });
       setEmployees(res.data);
     } catch (err) {
-      alert("Failed to load employees");
+      notify("Failed to load employees");
     }
   };
 
@@ -64,7 +69,7 @@ const SalaryPage = () => {
     e.preventDefault();
 
     if (!formData.employee || !formData.basicSalary) {
-      alert("Please select employee and enter basic salary.");
+      notify("Please select employee and enter basic salary.");
       return;
     }
 
@@ -123,7 +128,7 @@ const SalaryPage = () => {
 
   return (
     <div className="container my-4">
-      <h2 className="mb-4 fw-bold text-primary">Record Employee Salary</h2>
+      <PageHero icon={HeroIcon} title="Record Employee Salary" />
 
       {/* Salary Form */}
       <form onSubmit={handleSubmit} className="mb-4 p-4 bg-light border rounded shadow-sm">
@@ -176,7 +181,7 @@ const SalaryPage = () => {
             />
           </div>
           <div className="col-12 mt-3 d-flex justify-content-center justify-content-md-start">
-            <button type="submit" className="btn btn-success w-100 w-md-auto px-4 py-2">
+            <button type="submit" className="btn btn-success px-4 py-2">
               Record Salary
             </button>
           </div>
@@ -185,9 +190,9 @@ const SalaryPage = () => {
 
       {/* Salary Records */}
       <h4 className="mb-3">Salary Records</h4>
-      <div className="table-responsive shadow-sm rounded border">
-        <table className="table table-bordered table-striped table-hover mb-0">
-          <thead className="table-dark">
+      <div className="table-responsive data-card">
+        <table className="table table-hover mb-0">
+          <thead>
             <tr>
               <th>Date</th>
               <th>Employee</th>
@@ -199,9 +204,7 @@ const SalaryPage = () => {
           <tbody>
             {salaries.length === 0 ? (
               <tr>
-                <td colSpan="5" className="text-center text-muted fst-italic py-3">
-                  No records found
-                </td>
+                <td colSpan="5"><EmptyState compact icon={EmptyFaMoneyCheckAlt} title="No salary payments yet" text="Recorded salaries will appear here." /></td>
               </tr>
             ) : (
               salaries.map((s, idx) => (
@@ -219,7 +222,6 @@ const SalaryPage = () => {
           </tbody>
         </table>
       </div>
-      <ToastContainer />
     </div>
   );
 

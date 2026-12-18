@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaClipboardList as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaClipboardList as EmptyFaClipboardList } from "react-icons/fa";
 
 const AdminKitchenRequests = () => {
   const [requests, setRequests] = useState([]);
@@ -16,7 +21,7 @@ const AdminKitchenRequests = () => {
         });
         setRequests(res.data);
       } catch (err) {
-        alert("Failed to load requests");
+        notify("Failed to load requests");
       } finally {
         setLoading(false);
       }
@@ -40,7 +45,7 @@ const AdminKitchenRequests = () => {
         requests.map((r) => (r._id === id ? res.data : r))
       );
     } catch (err) {
-      alert("Failed to update request status");
+      notify("Failed to update request status");
     }
   };
 
@@ -48,20 +53,16 @@ const AdminKitchenRequests = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-primary border-bottom pb-2">
-        Kitchen Supply Requests
-      </h2>
+      <PageHero icon={HeroIcon} title="Kitchen Supply Requests" />
 
       {loading ? (
         <p className="text-info">🔄 Loading requests...</p>
       ) : requests.length === 0 ? (
-        <div className="alert alert-secondary text-center">
-          🚫 No kitchen supply requests found.
-        </div>
+        <EmptyState icon={EmptyFaClipboardList} title="No supply requests" text="Requests from the kitchen team will show up here." />
       ) : (
-        <div className="table-responsive shadow-sm border rounded">
-          <table className="table table-hover table-bordered align-middle mb-0">
-            <thead className="table-light">
+        <div className="table-responsive data-card">
+          <table className="table table-hover align-middle mb-0">
+            <thead>
               <tr className="text-center">
                 <th>Date</th>
                 <th>Requested By</th>

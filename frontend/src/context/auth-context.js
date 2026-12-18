@@ -103,12 +103,15 @@ export const AuthProvider = ({ children }) => {
       // Save updated values to localStorage
       localStorage.setItem("currencySymbol", symbol);
       localStorage.setItem("currencyCode", code);
+      localStorage.removeItem("cached_menus");
+      window.location.reload();
     } catch (err) {
       alert("Failed to update currency");
     }
   };
 
   const login = (data) => {
+    localStorage.removeItem("cached_menus");
     localStorage.setItem("token", data.token);
     localStorage.setItem("userId", data._id);       // User ID
     localStorage.setItem("userRole", data.role);     // Role

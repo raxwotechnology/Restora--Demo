@@ -1,0 +1,31 @@
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import API_BASE_URL from '../api';
+import PageHero from './PageHero';
+import { FaMapMarkerAlt, FaPlus, FaStore } from 'react-icons/fa';
+import { Metric, Panel } from './AdminFinanceUI';
+import { toast } from 'react-toastify';
+import './Insights.css';
+
+const root = `${API_BASE_URL}/api/branches`;
+const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` });
+export default function Branches() {
+  const [rows, setRows] = useState([]), [selected, setSelected] = useState(localStorage.getItem('activeBranchId') || 'all');
+  const [draft, setDraft] = useState({ name: '', address: '', phone: '' });
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [error, setError] = useState('');
+  const load = async () => { try { const { data } = await axios.get(`${root}/summary`, { headers: headers(), params: { from: from || undefined, to: to || undefined } }); setRows(data); setError(''); } catch (e) { setError(e.response?.data?.error || 'Could not load branches.'); } };
+  useEffect(() => { load(); }, [from, to]);
+  const choose = id => { setSelected(id); if (id === 'all' || rows.find(row => row._id === id)?.isMain) localStorage.removeItem('activeBranchId'); else localStorage.setItem('activeBranchId', id); window.dispatchEvent(new Event('activeBranchChanged')); };
+  const add = async e => { e.preventDefault(); try { await axios.post(root, draft, { headers: headers() }); setDraft({ name: '', address: '', phone: '' }); await load(); toast.success('Branch added'); } catch (e) { setError(e.response?.data?.error || 'Could not add branch.'); } };
+  const toggle = async row => { try { await axios.patch(`${root}/${row._id}`, { active: !row.active }, { headers: headers() }); await load(); } catch (e) { setError(e.response?.data?.error || 'Could not update branch.'); } };
+  const current = rows.find(row => row._id === selected);
+  const money = n => `${localStorage.getItem('currencySymbol') || 'Rs.'} ${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  return <div className="container py-4 insights-page"><PageHero icon={FaMapMarkerAlt} title="Restaurant Branches" subtitle="Choose the branch for new orders and compare recorded sales across locations." />
+    {error && <div className="alert alert-danger">{error}</div>}
+    <div className="finance-toolbar"><label>From<input type="date" className="form-control" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input type="date" className="form-control" min={from} value={to} onChange={e => setTo(e.target.value)} /></label><span className="finance-note ms-auto">Blank dates show the last 30 days.</span></div>
+    <div className="insight-panel mb-4"><div className="insight-section-heading"><div className="insight-profile"><span className="icon-tile"><FaMapMarkerAlt /></span><div><h3>View by branch</h3><p>{current?.name || 'All branches'} · select a location to view its sales</p></div></div></div><div className="insight-tabs mb-0 pb-0 border-0"><button aria-pressed={selected === 'all'} className={selected === 'all' ? 'active' : ''} onClick={() => choose('all')}><FaStore />All branches</button>{rows.map(row => <button key={row._id} aria-pressed={selected === row._id} disabled={!row.active} className={selected === row._id ? 'active' : ''} onClick={() => choose(row._id)}>{row.name}{row.isMain && <span className="finance-badge">Main</span>}</button>)}</div></div>
+    <div className="finance-metrics three"><Metric label="Sales" value={money(current ? current.revenue : rows.reduce((sum, row) => sum + row.revenue, 0))} hint={current?.name || 'Across all branches'} icon="graph-up-arrow" tone="featured" /><Metric label="Orders" value={(current ? current.orders : rows.reduce((sum, row) => sum + row.orders, 0)).toLocaleString()} hint="Recorded in the selected period" icon="bag-check" /><Metric label="Active branches" value={rows.filter(row => row.active).length} hint={`${rows.length} registered locations`} icon="shop" /></div>
+    <Panel title="Branch performance" subtitle="Compare order volume and sales across your locations."><div className="table-responsive"><table className="finance-table"><thead><tr><th>Branch</th><th>Address</th><th className="text-end">Orders</th><th className="text-end">Sales</th><th>Status</th><th className="text-end">Action</th></tr></thead><tbody>{rows.map(row => <tr key={row._id}><td><strong>{row.name}</strong>{row.isMain && <small>Main branch</small>}</td><td>{row.address || '—'}</td><td className="text-end">{row.orders}</td><td className="money">{money(row.revenue)}</td><td><span className={`finance-badge ${row.active ? 'completed' : ''}`}>{row.active ? 'Active' : 'Inactive'}</span></td><td className="text-end"><button className="btn btn-sm btn-light" disabled={row.isMain} onClick={() => toggle(row)}>{row.isMain ? 'Main branch' : row.active ? 'Deactivate' : 'Activate'}</button></td></tr>)}</tbody></table></div><p className="finance-note mb-0">Older orders without a branch are counted under Main Branch. Branch sales are order totals; shared expenses are not allocated by branch.</p></Panel>
+    <Panel className="mt-4" title="Add branch" subtitle="Create a location for order assignment and reporting."><form onSubmit={add}><div className="row g-3 mb-4"><div className="col-md-4"><label className="form-label">Name<input className="form-control" required placeholder="e.g. Colombo branch" maxLength={100} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label></div><div className="col-md-4"><label className="form-label">Address<input className="form-control" placeholder="Street address" maxLength={200} value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} /></label></div><div className="col-md-4"><label className="form-label">Phone<input className="form-control" type="tel" placeholder="Contact number" maxLength={30} value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} /></label></div></div><div className="insight-form-actions"><button className="btn btn-primary"><FaPlus />Add branch</button></div></form></Panel>
+  </div>;
+}

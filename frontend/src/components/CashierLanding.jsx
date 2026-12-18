@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
+import PageHero from "./PageHero";
+import { FaCashRegister as HeroIcon, FaShoppingCart } from "react-icons/fa";
 import PaymentModal from "./PaymentModal";
 import ReceiptModal from "./ReceiptModal";
 import 'react-toastify/dist/ReactToastify.css';
@@ -24,6 +26,8 @@ import {
   showPaymentDisplay
 } from "../utils/customerDisplay";
 import { connectQZTrayFast } from "../utils/printReceipt";
+import { notify } from "../utils/dialogs";
+import { promptDialog } from "../utils/dialogs";
 
 const CashierLanding = () => {
   // ⚡ Instant Cache initialization for 0ms initial render
@@ -655,6 +659,7 @@ const CashierLanding = () => {
       const invoiceNo = `INV-${timestamp}`;
 
       const payload = {
+        branchId: localStorage.getItem('activeBranchId') || null,
         ...customer,
         waiterId: customer.orderType === "table" ? (selectedWaiterId || null) : null,
         deliveryPlaceId: selectedDeliveryPlace?._id,
@@ -709,7 +714,7 @@ const CashierLanding = () => {
       } else {
         toast.error("❌ " + errorMsg);
       }
-      // alert("Failed to place order");
+      // notify("Failed to place order");
     } finally {
       setIsSubmitting(false); // ✅ Stop loading
       setSubmitLock(false); // 🔓 unlock after success OR error
@@ -783,12 +788,7 @@ const CashierLanding = () => {
 
   return (
     <div className="container-fluid px-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h2 className="mb-1 text-primary fw-bold">Order Management</h2>
-          <p className="text-muted mb-0">Create and manage customer orders</p>
-        </div>
-        <div className="d-flex align-items-center gap-2">
+      <PageHero icon={HeroIcon} title="Order Management" subtitle="Create and manage customer orders">
           <button
             type="button"
             className={`btn btn-sm ${isDisplayConnected ? "btn-outline-success" : "btn-outline-secondary"}`}
@@ -798,8 +798,7 @@ const CashierLanding = () => {
             <span className="me-1">{isDisplayConnected ? "🟢" : "🔴"}</span>
             {isDisplayConnected ? "Customer Display Connected" : "Connect Customer Display"}
           </button>
-        </div>
-      </div>
+      </PageHero>
 
       <div className="row g-3 position-relative">
         <div className="col-md-9">
@@ -1075,11 +1074,12 @@ const CashierLanding = () => {
                     onChange={async (selectedOption) => {
                       if (selectedOption && selectedOption.value === "__CREATE_NEW__") {
                         // Step 1: Get place name
-                        const placeName = prompt("Enter new delivery place name:");
+                        const placeName = await promptDialog({ title: "New delivery place", label: "Delivery place name", placeholder: "e.g. Colombo 05", confirmText: "Next" });
                         if (!placeName || !placeName.trim()) return;
 
                         // Step 2: Get delivery charge
-                        const chargeStr = prompt(`Enter delivery charge for "${placeName}" (e.g., 5.99):`);
+                        const chargeStr = await promptDialog({ title: "Delivery charge", label: `Delivery charge for "${placeName}"`, type: "number", placeholder: "e.g. 300", confirmText: "Save" });
+                        if (chargeStr === null) return;
                         const charge = parseFloat(chargeStr);
 
                         if (isNaN(charge) || charge < 0) {
@@ -1201,14 +1201,14 @@ const CashierLanding = () => {
       </div>
 
       <div className="row g-3">
-        <div className="col-md-4">
+        <div className="col-md-4 order-2 order-md-1">
           {/* Right Side - Cart & Receipt */}
           <div className="row g-0 mb-4">
-            <div className="card shadow-sm" id="cart-summary-section">
-              <div className="card-header bg-success text-white">
-                <h5 className="mb-0">🛒 Current Order</h5>
+            <div className="cart-panel" id="cart-summary-section">
+              <div className="cart-head">
+                <FaShoppingCart className="text-primary" /> Current Order
               </div>
-              <div className="card-body">
+              <div className="cart-body">
                 <ul className="list-group mb-3">
                   {cart.length === 0 ? (
                     <li className="list-group-item">No items added</li>
@@ -1217,7 +1217,7 @@ const CashierLanding = () => {
                       <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
                         <span>{item.name}</span>
                         <span>{symbol}{(item.price * item.quantity).toFixed(2)}</span>
-                        <span className="badge bg-secondary">{item.quantity}</span>
+                        <span className="badge badge-soft-primary">{item.quantity}</span>
                         <button
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => removeFromCart(item)}
@@ -1257,7 +1257,7 @@ const CashierLanding = () => {
                 </div>
 
                 <button
-                  className="btn btn-success w-100 py-2 mt-3"
+                  className="btn btn-primary w-100 py-2 mt-3"
                   onClick={goToPayment}
                   disabled={cart.length === 0}
                 >
@@ -1268,8 +1268,8 @@ const CashierLanding = () => {
           </div>
         </div>
 
-        <div className="col-md-8">
-          <div className="bg-white p-3 mb-3 rounded shadow-sm">
+        <div className="col-md-8 order-1 order-md-2">
+          <div className="surface-card p-3 mb-3">
             <div className="row g-3">
               <div className="col-md-6">
                 <label>Select Menu Item</label>
@@ -1326,7 +1326,7 @@ const CashierLanding = () => {
 
               <div className="col-md-4">
                 <button
-                  className="btn btn-success w-100 mt-4"
+                  className="btn btn-primary w-100 mt-4"
                   onClick={() => {
                     if (!selectedMenuItem) return;
                     addToCart({ ...selectedMenuItem, quantity: itemQuantity });
@@ -1341,7 +1341,7 @@ const CashierLanding = () => {
             </div>
           </div>
 
-          <div className="bg-white p-3 mb-3 rounded shadow-sm">
+          <div className="surface-card p-3 mb-3">
             <div className="row g-3">
               <div className="col-md-4">
                 <select
@@ -1394,7 +1394,7 @@ const CashierLanding = () => {
 
               return (
                 <div key={menu._id} className="col-6 col-sm-4 col-md-4 col-lg-3">
-                  <div className="card shadow-sm h-100 border-0">
+                  <div className="product-tile">
                   <img
                     loading="lazy"
                     decoding="async"
@@ -1406,32 +1406,32 @@ const CashierLanding = () => {
                         : `${API_BASE_URL}${menu.imageUrl}`
                     }
                     alt={menu.name}
-                    style={{ height: "110px", width: "100%", objectFit: "cover", borderRadius: "8px 8px 0 0" }}
+                    className="product-img"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200' viewBox='0 0 300 200'><rect width='100%' height='100%' fill='%23e9ecef'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%236c757d' font-family='sans-serif' font-size='16'>No Image</text></svg>";
                     }}
-                    className="card-img-top"
                   />
-                    <div className="card-body text-center">
-                      <h6>{menu.name} <p>({menu.category})</p></h6>
-                      <p className="m-0">{symbol}{menu.price.toFixed(2)} </p>
-                      <p className="m-0">
+                    <div className="product-body">
+                      <h6 className="product-name">{menu.name}</h6>
+                      <p className="product-cat">{menu.category}</p>
+                      <p className="product-price">{symbol}{menu.price.toFixed(2)}</p>
+                      <p className="m-0 small text-muted">
                         Stock:{" "}
-                        <span className={`badge ${lowStock ? "bg-warning text-dark" : "bg-success"}`}>
+                        <span className={`badge ${lowStock ? "badge-soft-warning" : "badge-soft-success"}`}>
                           {/* {menu.currentQty} */}
                           {tempStock[menu._id]}
                         </span>
                       </p>
                       {inStock ? (
                         <button
-                          className="btn btn-success w-100 mt-2"
+                          className="btn btn-primary btn-sm w-100 mt-2"
                           onClick={() => addToCart(menu)}
                         >
                           Add to Order
                         </button>
                       ) : (
-                        <div className="text-danger mt-auto">❌ Out of Stock</div>
+                        <div className="chip chip-red mt-2">Out of Stock</div>
                       )}
                     </div>
                   </div>
@@ -1480,7 +1480,6 @@ const CashierLanding = () => {
           </div>
         </div>
       )}
-      <ToastContainer />
     </div>
   );
 };

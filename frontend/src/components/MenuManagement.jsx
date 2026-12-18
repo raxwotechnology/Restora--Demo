@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { FaEdit, FaTrash, FaBoxOpen } from "react-icons/fa";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import CreatableSelect from 'react-select/creatable';
 import makeAnimated from 'react-select/animated';
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
 import "../styles/GlobalDesignSystem.css";
+import "./MenuManagement.css";
+import { confirmDialog } from "../utils/dialogs";
 
 const MenuManagement = () => {
   // ⚡ Instant Cache initialization for 0ms initial render
@@ -262,7 +265,7 @@ const MenuManagement = () => {
 
   // Delete menu
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this menu?");
+    const confirmDelete = await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this menu?", confirmText: "Delete" });
     if (!confirmDelete) return;
 
     try {
@@ -298,7 +301,6 @@ const MenuManagement = () => {
       return;
     }
 
-    const updatedAvailableQty = restockMenu.minimumQty + parseInt(restockAmount);
     const updatedCurrentQty = restockMenu.currentQty + parseInt(restockAmount);
 
     try {
@@ -306,7 +308,6 @@ const MenuManagement = () => {
       const res = await axios.put(
         `${API_BASE_URL}/api/auth/menu/${restockMenu._id}`,
         {
-          minimumQty: updatedAvailableQty,
           currentQty: updatedCurrentQty
         },
         {
@@ -350,20 +351,20 @@ const MenuManagement = () => {
   };
 
   // Helper functions
-  const calculateMenuStatus = (qty) => {
+  const calculateMenuStatus = (qty, minimum = 5) => {
     if (!qty || qty <= 0) return "Out of Stock";
-    else if (qty <= 5) return "Low Stock";
+    else if (qty <= minimum) return "Low Stock";
     else return "In Stock";
   };
 
   const getStatusLabelClass = (status) => {
     switch (status) {
       case "In Stock":
-        return "bg-success text-white";
+        return "badge-soft-success";
       case "Low Stock":
-        return "bg-warning text-dark";
+        return "badge-soft-warning";
       case "Out of Stock":
-        return "bg-danger text-white";
+        return "badge-soft-danger";
       default:
         return "";
     }
@@ -380,12 +381,7 @@ const MenuManagement = () => {
 
   return (
     <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h2 className="mb-1 text-primary fw-bold">Menu Management</h2>
-          <p className="text-muted mb-0">Add, edit, or restock menu items</p>
-        </div>
-      </div>
+      <PageHero icon={FaBoxOpen} title="Menu Management" subtitle="Add, edit, or restock menu items" />
 
       {/* Create Form */}
       <form onSubmit={handleCreate} className="mb-4 card">
@@ -547,7 +543,7 @@ const MenuManagement = () => {
           </div>
 
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-primary w-100" disabled={loading}>
+            <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? "Uploading..." : "Add Menu Item"}
             </button>
           </div>
@@ -709,7 +705,7 @@ const MenuManagement = () => {
                   </div>
 
                   <div className="mt-3">
-                    <button type="submit" className="btn btn-primary w-100" disabled={loading}>
+                    <button type="submit" className="btn btn-primary" disabled={loading}>
                       {loading ? "Updating..." : "Update Menu"}
                     </button>
                   </div>
@@ -840,10 +836,11 @@ const MenuManagement = () => {
       {/* Menu List */}
       <div className="row g-3">
         {filteredMenus.map((menu) => {
-          const status = calculateMenuStatus(menu.currentQty);
+          const status = calculateMenuStatus(menu.currentQty, menu.minimumQty);
           return (
-            <div key={menu._id} className="col-6 col-sm-4 col-md-3 mb-3">
-              <div className="card shadow-sm h-100 position-relative">
+            <div key={menu._id} className="col-6 col-sm-4 col-xl-3 mb-3">
+              <div className="card menu-card h-100 position-relative">
+                <div className="menu-card-media">
                 <img
                   src={
                     !menu.imageUrl
@@ -853,37 +850,31 @@ const MenuManagement = () => {
                       : `${API_BASE_URL}${menu.imageUrl}`
                   }
                   alt={menu.name}
-                  className="card-img-top"
-                  style={{ height: "120px", objectFit: "cover" }}
+                  className="menu-card-img"
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200' viewBox='0 0 300 200'><rect width='100%' height='100%' fill='%23e9ecef'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%236c757d' font-family='sans-serif' font-size='16'>No Image</text></svg>";
                   }}
                 />
+                <span className={`badge menu-card-status ${getStatusLabelClass(status)}`}>{status}</span>
+                </div>
                 <div className="card-body d-flex flex-column">
-                  <><h5>{menu.name}</h5><h6>({menu.category})</h6></>
-                  <p className="card-text">
-                    Price: {symbol}
-                    {menu.price.toFixed(2)}
-                    <br />
-                    <span>Cost: </span>
-                    <span className={`${calculateNetProfit(menu.price, menu.cost)}` >= 0 ? `bg-light fw-bold text-success` : `fw-bold bg-light text-danger`}>
-                      {symbol}{(menu.cost || 0).toFixed(2)}
-                    </span>
-                    <br />
-                    Ava: {menu.currentQty || 0} / Min: {menu.minimumQty || 5}
-                    <br />
-                    <span className={`badge ${getStatusLabelClass(status)}`}>{status}</span>
-                  </p>
+                  <span className="chip menu-card-cat">{menu.category}</span>
+                  <h5 className="menu-card-name">{menu.name}</h5>
+                  <div className="menu-card-price">{symbol}{menu.price.toFixed(2)}</div>
+                  <div className="menu-card-meta">
+                    <span>Cost <strong className={calculateNetProfit(menu.price, menu.cost) >= 0 ? "text-success" : "text-danger"}>{symbol}{(menu.cost || 0).toFixed(2)}</strong></span>
+                    <span>Stock <strong>{menu.currentQty || 0}</strong> / Min {menu.minimumQty ?? 5}</span>
+                  </div>
                   <div className="d-flex gap-2 mt-auto">
-                    <button className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" onClick={() => openEditModal(menu)}>
+                    <button className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" onClick={() => openEditModal(menu)}>
                       <FaEdit style={{ marginBottom: "1px" }} />Edit
                     </button>
-                    <button className="btn btn-danger btn-sm d-inline-flex align-items-center gap-1" onClick={() => handleDelete(menu._id)}>
+                    <button className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1" onClick={() => handleDelete(menu._id)}>
                       <FaTrash style={{ marginBottom: "1px" }} />Delete
                     </button>
                     <button
-                      className="btn btn-success btn-sm d-inline-flex align-items-center gap-1"
+                      className="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
                       onClick={() => openRestockModal(menu)}
                     >
                       <FaBoxOpen style={{ marginBottom: "1px" }} />Restock
@@ -896,7 +887,6 @@ const MenuManagement = () => {
         })}
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

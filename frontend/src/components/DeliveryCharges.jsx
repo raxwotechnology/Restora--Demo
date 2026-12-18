@@ -1,9 +1,14 @@
 // src/components/DeliveryCharges.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaTruck as HeroIcon } from "react-icons/fa";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaTruck as EmptyFaTruck } from "react-icons/fa";
 
 const DeliveryCharges = () => {
   const [charges, setCharges] = useState([]);
@@ -72,7 +77,7 @@ const DeliveryCharges = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this delivery charge?")) return;
+    if (!await confirmDialog({ title: "Delete record", message: "Delete this delivery charge?", confirmText: "Delete" })) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -89,9 +94,7 @@ const DeliveryCharges = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-success border-bottom pb-2">
-        🚚 Delivery Charges
-      </h2>
+      <PageHero icon={HeroIcon} title="Delivery Charges" />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="p-4 bg-white border rounded shadow-sm mb-5">
@@ -125,14 +128,14 @@ const DeliveryCharges = () => {
           <div className="col-12 mt-3">
             <button
               type="submit"
-              className={`btn ${editingId ? "btn-warning" : "btn-success"} w-100 py-2 fs-5`}
+              className={`btn ${editingId ? "btn-warning" : "btn-success"} py-2 fs-5`}
             >
               {editingId ? "✏️ Update Charge" : "➕ Add Delivery Charge"}
             </button>
             {editingId && (
               <button
                 type="button"
-                className="btn btn-outline-secondary mt-2 w-100"
+                className="btn btn-outline-secondary mt-2"
                 onClick={() => {
                   setForm({ placeName: "", charge: "" });
                   setEditingId(null);
@@ -147,12 +150,12 @@ const DeliveryCharges = () => {
 
       {/* Charges List */}
       <div className="mt-4">
-        <h4 className="mb-3 text-secondary">📍 Configured Delivery Places ({charges.length})</h4>
+        <h4 className="mb-3 text-secondary">Configured Delivery Places ({charges.length})</h4>
         {charges.length === 0 ? (
-          <div className="alert alert-info">No delivery charges configured yet.</div>
+          <EmptyState icon={EmptyFaTruck} title="No delivery charges" text="Add a delivery place and its charge using the form above." />
         ) : (
-          <div className="table-responsive">
-            <table className="table table-bordered table-striped align-middle">
+          <div className="table-responsive data-card">
+            <table className="table align-middle">
               <thead className="table-success">
                 <tr>
                   <th>Place Name</th>
@@ -189,7 +192,6 @@ const DeliveryCharges = () => {
         )}
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

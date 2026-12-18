@@ -1,0 +1,29 @@
+/* Dashboard follows the shared page, card and typography scale. */
+.admin-dashboard .finance-metrics { gap:var(--spacing-md); margin-bottom:var(--spacing-lg); }
+.admin-dashboard .finance-metric, .admin-dashboard .finance-panel, .admin-dashboard .finance-toolbar {
+  border-radius:var(--radius-xl); box-shadow:var(--shadow-sm);
+}
+.admin-dashboard .finance-metric { padding:1.1rem 1.25rem; }
+.admin-dashboard .finance-metric-top { font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); }
+.admin-dashboard .finance-metric-top > span { text-transform:uppercase; letter-spacing:var(--letter-spacing-wide); }
+.admin-dashboard .finance-metric strong { font-size:1.35rem; font-weight:var(--font-weight-bold); line-height:1.25; letter-spacing:normal; }
+.admin-dashboard .finance-metric small { font-size:var(--font-size-xs); line-height:var(--line-height-normal); }
+.admin-dashboard .finance-grid { gap:var(--spacing-lg); margin-bottom:var(--spacing-lg); }
+.admin-dashboard .finance-panel { padding:var(--spacing-lg); }
+.admin-dashboard .finance-panel h3 { font-size:var(--font-size-base); font-weight:var(--font-weight-semibold); }
+.admin-dashboard .finance-panel header p, .admin-dashboard .finance-note, .admin-dashboard .finance-badge,
+.admin-dashboard .finance-table td small { font-size:var(--font-size-xs); }
+.admin-dashboard .finance-list-row, .admin-dashboard .finance-empty p, .admin-dashboard .finance-table,
+.admin-dashboard .finance-toolbar label, .admin-dashboard .finance-toolbar .form-control,
+.admin-dashboard .finance-toolbar .form-select { font-size:var(--font-size-sm); }
+.admin-dashboard .finance-toolbar { padding:1rem 1.25rem; margin-bottom:var(--spacing-lg); }
+.admin-dashboard .finance-table th { font-size:var(--font-size-xs); padding:.9rem 1.1rem; letter-spacing:var(--letter-spacing-wide); }
+.admin-dashboard .finance-table td { padding:.85rem 1.1rem; }
+.admin-dashboard .finance-panel > header { flex-wrap:wrap; }
+@media (max-width:768px) {
+  .admin-dashboard .finance-toolbar .form-control, .admin-dashboard .finance-toolbar .form-select { font-size:16px; min-height:44px; }
+}
+@media (max-width:600px) {
+  .admin-dashboard .finance-metric strong { font-size:1.15rem; }
+  .admin-dashboard .finance-panel { padding:var(--spacing-md); }
+}

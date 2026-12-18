@@ -4,7 +4,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node --max-old-space-size=384 server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "seed:preview": "node seed_ui_preview.js",
+    "seed:preview:update": "node seed_ui_preview.js --update"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.16.0",

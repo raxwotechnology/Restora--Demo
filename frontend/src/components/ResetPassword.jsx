@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import axios from "axios";
 import { useParams } from "react-router-dom";
 import API_BASE_URL from "../api.js";
+import LogoFull from "../upload/logo-full.png";
+import "./LoginStyles.css";
+import ThemeToggle from "./ThemeToggle";
 
 const ResetPassword = () => {
   const { token } = useParams(); // Get token from URL
@@ -32,11 +35,14 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="container mt-5">
-      <h2>Reset Password</h2>
+    <div className="auth-page">
+      <ThemeToggle className="theme-toggle-floating" />
+     <div className="auth-card">
+      <img src={LogoFull} alt="Restora" className="auth-card-logo" />
+      <h2 className="auth-card-title">Reset Password</h2>
       <form onSubmit={handleSubmit} className="mt-3">
         <div className="mb-3">
-          <label>New Password</label>
+          <label className="form-label">New Password</label>
           <input
             type="password"
             value={password}
@@ -47,7 +53,7 @@ const ResetPassword = () => {
           />
         </div>
         <div className="mb-3">
-          <label>Confirm New Password</label>
+          <label className="form-label">Confirm New Password</label>
           <input
             type="password"
             value={confirmPassword}
@@ -57,11 +63,12 @@ const ResetPassword = () => {
             required
           />
         </div>
-        <button type="submit" className="btn btn-success w-100">
+        <button type="submit" className="btn btn-primary w-100 btn-lg">
           Reset Password
         </button>
         {message && <p className="mt-3">{message}</p>}
       </form>
+     </div>
     </div>
   );
 };

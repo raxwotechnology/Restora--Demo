@@ -101,8 +101,8 @@ exports.updateMenu = async (req, res) => {
   const description = updates.description;
   const price = parseNumber(updates.price);
   const cost = parseNumber(updates.cost);
-  const minimumQty = updates.minimumQty ? parseInt(updates.minimumQty) : undefined;
-  const currentQty = updates.currentQty ? parseInt(updates.currentQty) : undefined;
+  const minimumQty = updates.minimumQty !== undefined ? Number(updates.minimumQty) : undefined;
+  const currentQty = updates.currentQty !== undefined ? Number(updates.currentQty) : undefined;
 
   if (
     (updates.price && isNaN(price)) ||
@@ -113,6 +113,7 @@ exports.updateMenu = async (req, res) => {
     return res.status(400).json({ error: "Price, Cost, and Quantity must be valid numbers" });
   }
 
+  if ([minimumQty, currentQty].some(qty => qty !== undefined && (!Number.isFinite(qty) || qty < 0))) return res.status(400).json({ error: 'Stock quantities cannot be negative.' });
   const updateFields = {};
   if (name !== undefined) updateFields.name = name;
   if (description !== undefined) updateFields.description = description;
@@ -164,14 +165,13 @@ exports.restockAllMenus = async (req, res) => {
   const addQty = parseInt(amount, 10);
 
   try {
-    // Update all menus: increase both currentQty and minimumQty by `amount`
+    // Restocking changes available quantity, never the low-stock threshold.
     const result = await Menu.updateMany(
       {},
       [
         {
           $set: {
-            currentQty: { $add: ["$currentQty", addQty] },
-            minimumQty: { $add: ["$minimumQty", addQty] }
+            currentQty: { $add: ["$currentQty", addQty] }
           }
         }
       ]

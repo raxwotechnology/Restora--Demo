@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import API_BASE_URL from "../api.js";
+import { notify } from "../utils/dialogs";
 
 const AdminEmployeeEdit = () => {
   const [formData, setFormData] = useState({
@@ -31,7 +32,7 @@ const AdminEmployeeEdit = () => {
         setFormData(res.data);
         setLoading(false);
       } catch (err) {
-        alert("Failed to load employee data");
+        notify("Failed to load employee data");
         navigate("/admin/employees");
       }
     };
@@ -54,10 +55,10 @@ const AdminEmployeeEdit = () => {
         }
       );
 
-      alert("Employee updated successfully!");
+      notify("Employee updated successfully!");
       navigate("/admin/employees");
     } catch (err) {
-      alert("Failed to update employee");
+      notify("Failed to update employee");
       console.error("Update failed:", err.response?.data || err.message);
     }
   };
@@ -189,7 +190,7 @@ const AdminEmployeeEdit = () => {
             ></textarea>
           </div>
           <div className="col-12 mt-4">
-            <button type="submit" className="btn btn-primary w-100">
+            <button type="submit" className="btn btn-primary">
               Save Changes
             </button>
           </div>

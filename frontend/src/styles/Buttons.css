@@ -1,0 +1,59 @@
+/* Shared action sizing, loaded after page styles. Explicit widths (checkout,
+   full-width submit rows) remain layout decisions, independent of button size. */
+:root { --button-height: 40px; --button-radius: 8px; --button-font-size: 0.8125rem; }
+body .btn,
+body .login-submit-btn,
+body .finance-tabs button,
+body .pill-tabs button,
+body .filter-pill,
+body .page-link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--button-height) !important;
+  height: auto;
+  padding: 8px 14px !important;
+  border-radius: var(--button-radius) !important;
+  font-family: inherit;
+  font-size: var(--button-font-size) !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  vertical-align: middle;
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+body .btn:hover { transform: none !important; box-shadow: none; }
+/* Keep ordinary page actions compact in flex and grid form layouts. */
+body .page-content .btn:not(.w-100):not(.btn-toggle):not(.btn-close) {
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+}
+body .btn svg, body .btn i { flex-shrink: 0; font-size: 14px !important; }
+body .btn:focus-visible, body button:focus-visible, body .page-link:focus-visible {
+  outline: 3px solid var(--primary, #527c78);
+  outline-offset: 3px;
+}
+body .btn:disabled, body .btn[aria-disabled="true"], body button:disabled {
+  opacity: 0.5; cursor: not-allowed; pointer-events: auto;
+}
+body .btn-toggle, body .icon-btn, body .theme-toggle, body .btn-close {
+  box-sizing: border-box;
+  min-width: var(--button-height) !important;
+  min-height: var(--button-height) !important;
+  width: var(--button-height) !important;
+  height: var(--button-height) !important;
+  padding: 8px !important;
+  border-radius: var(--button-radius) !important;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+body .btn-group > .btn { border-radius: 0 !important; }
+body .btn-group > .btn:first-child { border-radius: 8px 0 0 8px !important; }
+body .btn-group > .btn:last-child { border-radius: 0 8px 8px 0 !important; }
+body .btn-group > .btn:only-child { border-radius: 8px !important; }
+@media (pointer: coarse) { :root { --button-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { body .btn { transition: none; } }

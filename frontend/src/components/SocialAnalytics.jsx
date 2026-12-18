@@ -1,0 +1,34 @@
+import React, { useState } from 'react';
+import axios from 'axios';
+import API_BASE_URL from '../api';
+import PageHero from './PageHero';
+import { FaChartLine, FaFacebook, FaInstagram, FaTiktok, FaYoutube, FaLink, FaExternalLinkAlt } from 'react-icons/fa';
+import { Metric, Panel } from './AdminFinanceUI';
+import './Insights.css';
+import AiAnalysis from './AiAnalysis';
+
+export default function SocialAnalytics() {
+  const [platform, setPlatform] = useState('facebook');
+  const [fields, setFields] = useState({ pageId: '', accountId: '', accessToken: '', channelId: '', apiKey: '', tiktokToken: '' });
+  const [data, setData] = useState({});
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const refresh = async e => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { const response = await axios.post(`${API_BASE_URL}/api/admin/insights/${platform}`, fields, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }); setData({ ...data, [platform]: response.data }); }
+    catch (e) { setError(e.response?.data?.error || 'Analytics could not be loaded.'); }
+    finally { setBusy(false); }
+  };
+  const current = data[platform];
+  const platforms = [['facebook', 'Facebook', FaFacebook], ['instagram', 'Instagram', FaInstagram], ['tiktok', 'TikTok', FaTiktok], ['youtube', 'YouTube', FaYoutube]];
+  const PlatformIcon = platforms.find(([key]) => key === platform)[2];
+  const tips = current ? [current.followers === 0 ? 'Audience is starting from zero. Publish a consistent schedule and share the profile in your restaurant.' : 'Track follower change over time after each campaign to see which posts work.', platform === 'youtube' ? 'Compare total channel views with video count to identify whether your video library is growing.' : 'Use customer photos, menu updates and local events to keep the page useful.'] : [];
+  return <div className="container py-4 insights-page"><PageHero icon={FaChartLine} title="Social Media Analytics" subtitle="Connect a platform to view live account metrics and actionable recommendations." />
+    <Panel title="Platform connection" subtitle="Choose an account and refresh its latest metrics." action={<span className={`finance-badge ${current ? 'completed' : 'pending'}`}>{current ? 'Data available' : 'Awaiting connection'}</span>}><div className="insight-tabs" aria-label="Social platform">{platforms.map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={platform === key} disabled={busy} className={platform === key ? 'active' : ''} onClick={() => { setPlatform(key); setError(''); }}><Icon />{label}</button>)}</div>
+      <form className="row g-3 align-items-end mt-1" onSubmit={refresh}>{platform === 'facebook' || platform === 'instagram' ? <><div className="col-md-4"><label className="form-label">{platform === 'facebook' ? 'Facebook Page ID' : 'Instagram professional account ID'}<input className="form-control" required value={platform === 'facebook' ? fields.pageId : fields.accountId} onChange={e => setFields({ ...fields, [platform === 'facebook' ? 'pageId' : 'accountId']: e.target.value })} /></label></div><div className="col-md-5"><label className="form-label">Meta access token<input className="form-control" required type="password" autoComplete="off" value={fields.accessToken} onChange={e => setFields({ ...fields, accessToken: e.target.value })} /></label></div></> : platform === 'tiktok' ? <div className="col-md-9"><label className="form-label">TikTok user access token<input className="form-control" required type="password" autoComplete="off" value={fields.tiktokToken} onChange={e => setFields({ ...fields, tiktokToken: e.target.value })} /></label><small className="text-muted">Requires user.info.profile and user.info.stats scopes.</small></div> : <><div className="col-md-4"><label className="form-label">YouTube channel ID<input className="form-control" required placeholder="UC..." value={fields.channelId} onChange={e => setFields({ ...fields, channelId: e.target.value })} /></label></div><div className="col-md-5"><label className="form-label">YouTube Data API key<input className="form-control" required type="password" autoComplete="off" value={fields.apiKey} onChange={e => setFields({ ...fields, apiKey: e.target.value })} /></label></div></>}<div className="col-md-3"><button className="btn btn-primary" disabled={busy}>{busy ? 'Loading…' : 'Refresh data'}</button></div></form>
+      <p className="insight-form-note mt-3">Credentials are used for this request and are not saved. Facebook needs a Page access token with permission to read that Page. Platform metrics vary by API permissions.</p></Panel>
+    {error && <div className="alert alert-danger mt-3" role="alert">{error}</div>}
+    {current ? <><div className="insight-panel mt-4"><div className="insight-section-heading mb-0"><div className="insight-profile"><span className="icon-tile"><PlatformIcon /></span><div><h3>{current.name}</h3><p>Updated {new Date(current.fetchedAt).toLocaleString()}</p></div></div>{current.link && <a className="btn btn-light btn-sm" href={current.link} target="_blank" rel="noreferrer">View live profile <FaExternalLinkAlt className="ms-2" /></a>}</div></div>
+      <div className={`finance-metrics mt-4 ${platform === 'youtube' || platform === 'tiktok' ? 'three' : 'two'}`}><Metric label={platform === 'youtube' ? 'Subscribers' : 'Followers'} value={current.followers == null ? 'Unavailable' : current.followers.toLocaleString()} hint="Your current community" icon="people" tone="featured" /><Metric label={platform === 'youtube' ? 'Channel views' : platform === 'instagram' ? 'Posts' : platform === 'tiktok' ? 'Likes' : 'Page likes'} value={(platform === 'youtube' ? current.views : platform === 'instagram' ? current.posts : current.likes)?.toLocaleString() ?? 'Unavailable'} hint="Latest platform total" icon={platform === 'instagram' ? 'images' : platform === 'youtube' ? 'eye' : 'heart'} />{(platform === 'youtube' || platform === 'tiktok') && <Metric label="Videos" value={current.posts?.toLocaleString() ?? 'Unavailable'} hint="Published video content" icon="play-btn" />}</div>
+      <Panel title="Quick recommendations" subtitle="Ideas to keep your restaurant's community engaged."><ul className="insight-recommendations">{tips.map(tip => <li key={tip}>{tip}</li>)}</ul></Panel><AiAnalysis title="AI social analysis" context={{ platform, account: current.name, followers: current.followers, likes: current.likes, views: current.views, posts: current.posts, fetchedAt: current.fetchedAt }} /></> : <div className="insight-panel mt-4"><div className="insight-empty"><span className="icon-tile"><FaLink /></span><h3>Connect your {platforms.find(([key]) => key === platform)[1]} account</h3><p>Enter the platform credentials above to view your audience, activity and recommendations.</p></div></div>}
+  </div>;
+}

@@ -4,6 +4,10 @@ import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import API_BASE_URL from "../api.js";
+import LogoFull from "../upload/logo-full.png";
+import "./LoginStyles.css";
+import ThemeToggle from "./ThemeToggle";
+import { notify } from "../utils/dialogs";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -36,7 +40,7 @@ const Signup = () => {
         ...(requiresKey && { signupKey: key }), // only include if needed
       });
 
-      alert(`${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully!`);
+      notify(`${role.charAt(0).toUpperCase() + role.slice(1)} account created successfully!`);
       navigate(`/${role}-login`);
     } catch (err) {
       setError(err.response?.data?.error || "Signup failed. Try again.");
@@ -44,9 +48,11 @@ const Signup = () => {
   };
 
   return (
-    <div className="d-flex justify-content-center align-items-center min-vh-100 bg-light">
-      <div className="card shadow-sm p-4" style={{ maxWidth: "400px", width: "100%" }}>
-        <h4 className="text-center mb-4">Sign Up as {role.charAt(0).toUpperCase() + role.slice(1)}</h4>
+    <div className="auth-page">
+      <ThemeToggle className="theme-toggle-floating" />
+      <div className="auth-card">
+        <img src={LogoFull} alt="Restora" className="auth-card-logo" />
+        <h4 className="auth-card-title">Sign Up as {role.charAt(0).toUpperCase() + role.slice(1)}</h4>
 
         <form onSubmit={handleSignup}>
           <div className="mb-3">
@@ -104,7 +110,7 @@ const Signup = () => {
 
           {error && <div className="alert alert-danger">{error}</div>}
 
-          <button type="submit" className="btn btn-success w-100 mb-3">
+          <button type="submit" className="btn btn-primary w-100 btn-lg mb-3">
             Sign Up as {role.charAt(0).toUpperCase() + role.slice(1)}
           </button>
         </form>

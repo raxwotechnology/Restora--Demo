@@ -1,7 +1,14 @@
-.menu-card {
-  transition: all 0.3s ease;
-}
-.menu-card:hover {
-  transform: scale(1.02);
-  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.15);
-}
+/* Product-style menu cards */
+.menu-card { transition: transform 0.25s ease, box-shadow 0.25s ease; border-radius: var(--radius-xl); }
+.menu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+
+.menu-card-media { position: relative; margin: 10px 10px 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-tertiary); }
+.menu-card-img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.menu-card-status { position: absolute; top: 10px; left: 10px; font-size: 0.68rem; padding: 0.35rem 0.7rem; box-shadow: var(--shadow-sm); }
+
+.menu-card .card-body { padding: 14px 16px 16px; }
+.menu-card-cat { align-self: flex-start; font-size: 0.68rem; padding: 0.2rem 0.65rem; margin-bottom: 8px; }
+.menu-card-name { font-size: 1rem; font-weight: 600; margin-bottom: 4px; letter-spacing: 0; }
+.menu-card-price { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+.menu-card-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; color: var(--text-tertiary); margin-bottom: 14px; }
+.menu-card .btn-sm { padding: 0.3rem 0.75rem; }

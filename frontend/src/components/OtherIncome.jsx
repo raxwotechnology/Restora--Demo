@@ -1,9 +1,15 @@
 // src/components/OtherIncome.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaCoins as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaCoins as EmptyFaCoins } from "react-icons/fa";
 
 const OtherIncome = () => {
   const [incomes, setIncomes] = useState([]);
@@ -50,7 +56,7 @@ const OtherIncome = () => {
     const { source, amount, date } = newIncome;
 
     if (!source || !amount || !date) {
-      alert("Source, Amount, and Date are required");
+      notify("Source, Amount, and Date are required");
       return;
     }
 
@@ -108,7 +114,7 @@ const OtherIncome = () => {
     const { source, amount, date } = editData;
 
     if (!source || !amount || !date) {
-      alert("All fields are required");
+      notify("All fields are required");
       return;
     }
 
@@ -133,7 +139,7 @@ const OtherIncome = () => {
 
   // Delete an income
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this income record?");
+    const confirmDelete = await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this income record?", confirmText: "Delete" });
     if (!confirmDelete) return;
 
     try {
@@ -152,7 +158,7 @@ const OtherIncome = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-success border-bottom pb-2">Other Income</h2>
+      <PageHero icon={HeroIcon} title="Other Income" />
 
       {/* Add Income Form */}
       <form onSubmit={handleSubmit} className="p-4 bg-white border rounded shadow-sm mb-5">
@@ -224,7 +230,7 @@ const OtherIncome = () => {
             />
           </div>
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-success w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-success py-2 fs-5">
               + Add Income
             </button>
           </div>
@@ -316,7 +322,7 @@ const OtherIncome = () => {
                     />
                   </div>
                   <div className="d-flex gap-2">
-                    <button type="submit" className="btn btn-success w-100">
+                    <button type="submit" className="btn btn-success">
                       Save Changes
                     </button>
                     <button
@@ -336,10 +342,10 @@ const OtherIncome = () => {
 
       {/* Incomes Table */}
       <div className="mt-4">
-        <h4 className="mb-3 text-secondary">💰 Recent Income Records</h4>
-        <div className="table-responsive shadow-sm rounded border">
-          <table className="table table-bordered table-striped align-middle mb-0">
-            <thead className="table-dark">
+        <h4 className="mb-3 text-secondary">Recent Income Records</h4>
+        <div className="table-responsive data-card">
+          <table className="table align-middle mb-0">
+            <thead>
               <tr>
                 <th>Date</th>
                 <th>Source</th>
@@ -352,9 +358,7 @@ const OtherIncome = () => {
             <tbody>
               {incomes.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="text-center text-muted py-4">
-                    No income records found
-                  </td>
+                  <td colSpan="6"><EmptyState compact icon={EmptyFaCoins} title="No income recorded" text="Add an income record using the form above." /></td>
                 </tr>
               ) : (
                 incomes.map(income => (
@@ -390,7 +394,6 @@ const OtherIncome = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

@@ -252,8 +252,7 @@ const PaymentModal = ({ totalAmount, onConfirm, onClose, loading = false }) => {
                 </div>
 
                 <div className="mt-3">
-                  <h5>
-                    Change Due: <span className="text-success">{symbol}{changeDue}</span>
+                  <h5>Change Due: <span className="text-success">{symbol}{changeDue}</span>
                   </h5>
                 </div>
 

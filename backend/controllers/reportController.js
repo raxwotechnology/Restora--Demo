@@ -7,18 +7,11 @@ const OtherExpense = require("../models/OtherExpense");
 
 // GET /api/auth/report/monthly?month=7&year=2024
 exports.getMonthlyReport = async (req, res) => {
-  const { month, year } = req.query;
-
-  if (!month || !year) {
-    return res.status(400).json({ error: "Month and year are required" });
-  }
-
+  let range;
+  try { range = require('../utils/reportRange').reportRange(req.query); }
+  catch (error) { return res.status(400).json({ error: error.message }); }
+  const { start, end, startDate, endDate } = range;
   try {
-    const numYear = parseInt(year);
-    const numMonth = parseInt(month);
-    const start = new Date(numYear, numMonth - 1, 1, 0, 0, 0, 0);
-    const end = new Date(numYear, numMonth, 0, 23, 59, 59, 999);
-
     const [
       orders,
       supplierExpenses,
@@ -41,8 +34,7 @@ exports.getMonthlyReport = async (req, res) => {
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
         if (!item[dateKey]) continue;
-        const d = new Date(item[dateKey]);
-        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const date = require('../utils/reportRange').localDate(item[dateKey]);
         result[date] = (result[date] || 0) + (item[valueKey] || 0);
       }
       return result;
@@ -56,6 +48,7 @@ exports.getMonthlyReport = async (req, res) => {
     const monthlyOtherExpenses = groupByDay(otherExpenses, "amount", "date");
 
     res.json({
+      startDate, endDate, timezone: "Asia/Colombo",
       monthlyIncome,
       monthlyOtherIncome,
       monthlySupplierExpenses,

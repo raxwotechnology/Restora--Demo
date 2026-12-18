@@ -7,7 +7,7 @@ body {
 }
 
 .card:hover {
-  transform: translateY(-5px);
+  transform: none;
   transition: all 0.2s ease-in-out;
 }
 
@@ -16,13 +16,5 @@ body {
     display: none !important;
   }
 
-  .bg-dark {
-    position: absolute;
-    top: 56px;
-    left: 0;
-    z-index: 1000;
-    height: calc(100vh - 56px);
-    overflow-y: auto;
-    background-color: #212529 !important;
-  }
+
 }

@@ -8,6 +8,13 @@ import { printReceiptToBoth } from "../utils/printReceipt";
 import ReceiptModal from "./ReceiptModal";
 import API_BASE_URL from "../api.js";
 import LogoImage from "../upload/logo.png";
+import PageHero from "./PageHero";
+import { FaHistory as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import { TableSkeleton } from "./Skeleton";
+import EmptyState from "./EmptyState";
+import { FaShoppingCart as EmptyFaShoppingCart } from "react-icons/fa";
 
 if (!window.printElement) {
   window.printElement = (element) => {
@@ -118,7 +125,7 @@ const CashierOrderHistory = () => {
       setTotalPages(res.data.totalPages || 0);
     } catch (err) {
       console.error("Failed to load orders:", err.response?.data || err.message);
-      alert("Failed to load order history");
+      notify("Failed to load order history");
     } finally {
       setLoading(false); // ← Stop loading
     }
@@ -162,7 +169,7 @@ const CashierOrderHistory = () => {
       setExcelProgress(100);
     } catch (err) {
       console.error("Excel export failed:", err);
-      alert("Failed to export Excel file.");
+      notify("Failed to export Excel file.");
     } finally {
       setTimeout(() => {
         setIsExportingExcel(false);
@@ -175,7 +182,7 @@ const CashierOrderHistory = () => {
 
   const exportToPDF = async () => {
     if (orders.length === 0) {
-      alert("No orders to export.");
+      notify("No orders to export.");
       return;
     }
 
@@ -261,7 +268,7 @@ const CashierOrderHistory = () => {
       pdf.save("cashier_orders.pdf");
     } catch (err) {
       console.error("PDF export failed:", err);
-      alert("Failed to generate PDF. Please try with fewer orders.");
+      notify("Failed to generate PDF. Please try with fewer orders.");
     } finally {
       setIsExportingPDF(false);
       setPdfProgress(0); // Reset when done
@@ -464,7 +471,7 @@ const CashierOrderHistory = () => {
           pdf.save("receipt.pdf");
         });
       } else {
-        alert("PDF libraries not loaded. Please include html2canvas and jsPDF.");
+        notify("PDF libraries not loaded. Please include html2canvas and jsPDF.");
       }
     };
 
@@ -520,11 +527,11 @@ const CashierOrderHistory = () => {
   const handleDeleteOrder = async (orderId, customerName) => {
     const userRole = localStorage.getItem("userRole");
     if (userRole !== "admin" && userRole !== "cashier") {
-      alert("Only admins and cashiers can delete orders.");
+      notify("Only admins and cashiers can delete orders.");
       return;
     }
 
-    if (!window.confirm(`Are you sure you want to delete the order for ${customerName}? This cannot be undone.`)) {
+    if (!await confirmDialog({ title: "Delete record", message: `Are you sure you want to delete the order for ${customerName}? This cannot be undone.`, confirmText: "Delete" })) {
       return;
     }
 
@@ -539,16 +546,16 @@ const CashierOrderHistory = () => {
 
       // Remove from UI
       setOrders(prev => prev.filter(order => order._id !== orderId));
-      alert("Order deleted successfully");
+      notify("Order deleted successfully");
     } catch (err) {
       console.error("Delete failed:", err.response?.data || err.message);
-      alert("Failed to delete order: " + (err.response?.data?.error || "Unknown error"));
+      notify("Failed to delete order: " + (err.response?.data?.error || "Unknown error"));
     }
   };
 
   // Add this after handleDeleteOrder
   const markAsReady = async (orderId) => {
-    if (!window.confirm("Mark this order as Ready?")) return;
+    if (!await confirmDialog({ title: "Update status", message: "Mark this order as Ready?", confirmText: "Yes, continue" })) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -584,10 +591,10 @@ const CashierOrderHistory = () => {
         )
       );
 
-      alert("✅ Order marked as Ready!");
+      notify("✅ Order marked as Ready!");
     } catch (err) {
       console.error("Failed to mark as ready:", err.response?.data || err.message);
-      alert("❌ Failed to update order status");
+      notify("❌ Failed to update order status");
     }
   };
 
@@ -606,10 +613,10 @@ const CashierOrderHistory = () => {
   return (
     // <div className="mobile-scroll-container container-fluid px-3">
     <div className="mobile-scroll-container container my-4">
-      <h2 className="mb-4 fw-bold text-primary border-bottom pb-2">Order History</h2>
+      <PageHero icon={HeroIcon} title="Order History" />
 
       {/* Filters & Actions */}
-      <div className="row g-3 align-items-end mb-4" style={{ overflowX: "auto", width: "100%" }}>
+      <div className="row g-3 align-items-end mb-4">
         <div className="col-md-2">
           <label className="form-label">Start Date</label>
           <input
@@ -683,7 +690,7 @@ const CashierOrderHistory = () => {
         <div className="d-flex gap-2"></div>
 
         <div className="d-flex gap-2">
-          <button className="btn btn-success" onClick={exportToExcel} disabled={isExportingExcel || isExportingPDF}>
+          <button className="btn btn-outline-secondary" onClick={exportToExcel} disabled={isExportingExcel || isExportingPDF}>
             📤 Export Excel
             {isExportingExcel && (
               <span className="ms-2 pdf-export-loader">
@@ -691,7 +698,7 @@ const CashierOrderHistory = () => {
               </span>
             )}
           </button>
-          <button className="btn btn-danger" onClick={exportToPDF} disabled={isExportingPDF}>
+          <button className="btn btn-outline-secondary" onClick={exportToPDF} disabled={isExportingPDF}>
             📄 Export PDF
             {isExportingPDF && (
               <span className="ms-2 pdf-export-loader">
@@ -708,26 +715,21 @@ const CashierOrderHistory = () => {
 
       {/* Order Table */}
       {loading ? (
-        <div className="text-center my-5">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-2">Fetching orders...</p>
-        </div>
+        <TableSkeleton rows={8} cols={7} />
       ) : orders.length === 0 ? (
-        <p className="text-muted">No orders found.</p>
+        <EmptyState icon={EmptyFaShoppingCart} title="No orders found" text="Adjust the filters, or take a new order." actionLabel="New order" actionTo="/cashier" />
       ) : (
         <>
           <div
             id="order-table"
-            className="shadow-sm border rounded"
+            className="data-card"
             style={{
               overflowX: "auto",
               width: "100%"
             }}
           >
-            <table className="table table-hover align-middle table-bordered mb-0">
-              <thead className="table-light">
+            <table className="table table-hover align-middle mb-0">
+              <thead>
                 <tr>
                   <th>Date</th>
                   <th>Customer</th>

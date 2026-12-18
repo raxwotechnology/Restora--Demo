@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaPercentage as HeroIcon } from "react-icons/fa";
 
 const AdminServiceCharge = () => {
   const [serviceCharge, setServiceCharge] = useState({
@@ -60,7 +62,7 @@ const AdminServiceCharge = () => {
 
   return (
     <div className="container my-4">
-      <h2>Service Charge Settings</h2>
+      <PageHero icon={HeroIcon} title="Service Charge Settings" subtitle="Configure dine-in service charge" />
       <p className="text-muted">Set percentage-based service charge for Dine-In orders</p>
 
       {/* Form */}
@@ -98,7 +100,7 @@ const AdminServiceCharge = () => {
           </div>
 
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-primary w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-primary py-2 fs-5">
               Save Settings
             </button>
           </div>
@@ -127,7 +129,6 @@ const AdminServiceCharge = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

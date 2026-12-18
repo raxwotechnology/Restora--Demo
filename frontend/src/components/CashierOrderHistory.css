@@ -19,7 +19,7 @@
   #order-table thead th {
     position: sticky;
     top: 0;
-    background: #fff;
+    background: var(--bg-surface);
     z-index: 1;
   }
 }
@@ -32,8 +32,8 @@
   align-items: center;
   width: 35px;
   height: 35px;
-  background: white;
-  border: 2px solid #dee2e6;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-medium);
   border-radius: 50%;
   position: relative;
   font-size: 13px;

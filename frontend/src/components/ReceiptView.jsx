@@ -1,7 +1,9 @@
+import ReceiptBranding, { billSettings } from './ReceiptBranding';
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
 import LogoImage from "../upload/logo.png";
+import "./ReceiptPrint.css";
 
 const ReceiptView = () => {
   const [order, setOrder] = useState(null);
@@ -36,14 +38,18 @@ const ReceiptView = () => {
               address: restRes.data.address || "337C, Galle Road, Mt. Lavinia",
               phone: restRes.data.phone || "0769 886 887",
               email: restRes.data.email || "aandafoods2026@gmail.com",
-              logo: restRes.data.logo || ""
+              logo: restRes.data.receiptShowLogo === false ? '' : restRes.data.logo || '',
+            ...billSettings(restRes.data),
+            receiptHeader: restRes.data.receiptHeader || '',
+            receiptFooter: restRes.data.receiptFooter ?? 'Thank you for your order!',
+            receiptShowEmail: restRes.data.receiptShowEmail !== false
             });
           }
         } catch (e) {
           console.error("Failed to load restaurant details in ReceiptView:", e);
         }
 
-        window.print();
+
       } catch (err) {
         console.error("Failed to load order:", err.response?.data || err.message);
         setError(err.response?.data?.error || "Failed to load order");
@@ -55,6 +61,10 @@ const ReceiptView = () => {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    if (!loading && order && !error) { const timer = setTimeout(() => window.print(), 400); return () => clearTimeout(timer); }
+  }, [loading, order, error]);
+
   if (loading) return <div>Loading...</div>;
   if (error) return <div className="alert alert-danger">{error}</div>;
   if (!order) return null;
@@ -64,19 +74,8 @@ const ReceiptView = () => {
   const logoSrc = restaurantDetails.logo || "";
 
   return (
-    <div style={{ maxWidth: "300px", margin: "auto", padding: "10px", fontFamily: "Calibri, sans-serif" }}>
-      {logoSrc && (
-        <div style={{ textAlign: "center", marginBottom: "10px" }}>
-          <img
-            src={logoSrc}
-            alt="Logo"
-            style={{ maxWidth: "180px", maxHeight: "80px", width: "auto", height: "auto", objectFit: "contain" }}
-          />
-        </div>
-      )}
-      <h3 className="text-center" style={{ margin: "5px 0", fontSize: "20px" }}><strong>{restaurantDetails.name}</strong></h3>
-      <p className="text-center" style={{ margin: "2px 0", fontSize: "13px" }}>{restaurantDetails.address}</p>
-      <p className="text-center" style={{ margin: "2px 0 10px 0", fontSize: "14px" }}><strong>{restaurantDetails.phone}</strong></p>
+    <div className="receipt-paper receipt-standalone" style={{ maxWidth: restaurantDetails.receiptPaperWidth === 58 ? "220px" : "300px", margin: "auto", padding: "10px", fontSize: `${restaurantDetails.receiptFontSize || 12}px` }}>
+      <ReceiptBranding settings={restaurantDetails} logo={logoSrc} />
       <hr />
 
       <div style={{ textAlign: "center", fontSize: "18px", fontWeight: "bold", margin: "6px 0", border: "1px dashed #000", padding: "4px 0" }}>
@@ -123,7 +122,7 @@ const ReceiptView = () => {
 
       <hr />
       <h5 style={{ textAlign: "right", fontSize: "16px", fontWeight: "bold" }}>Total: {symbol}{order.totalPrice?.toFixed(2)}</h5>
-      <p style={{ textAlign: "center", marginTop: "12px", fontSize: "13px", fontWeight: "bold" }}>Thank you for your visit!</p>
+      <p style={{ textAlign: "center", marginTop: "12px", fontSize: "13px", fontWeight: "bold", whiteSpace: "pre-wrap" }}>{restaurantDetails.receiptFooter ?? 'Thank you for your order!'}</p>
     </div>
   );
 };

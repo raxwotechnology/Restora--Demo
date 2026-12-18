@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaTruck as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaTruck as EmptyFaTruck } from "react-icons/fa";
 
 const SupplierRegistration = () => {
   const [suppliers, setSuppliers] = useState([]);
@@ -28,7 +34,7 @@ const SupplierRegistration = () => {
       });
       setSuppliers(res.data);
     } catch (err) {
-      alert("Failed to load suppliers");
+      notify("Failed to load suppliers");
     }
   };
 
@@ -39,7 +45,7 @@ const SupplierRegistration = () => {
     e.preventDefault();
 
     if (!newSupplier.companyName || !newSupplier.name || !newSupplier.contact) {
-      alert("Please fill all required fields");
+      notify("Please fill all required fields");
       return;
     }
 
@@ -64,7 +70,7 @@ const SupplierRegistration = () => {
       toast.success("Supplier registered successfully!");
     } catch (err) {
       console.error("Register failed:", err.response?.data || err.message);
-      // alert("Failed to register supplier");
+      // notify("Failed to register supplier");
 
       // ✅ Extract and display the backend error message
       const errorMessage = err.response?.data?.error || "Failed to register supplier";
@@ -90,7 +96,7 @@ const SupplierRegistration = () => {
     e.preventDefault();
 
     if (!editData.companyName || !editData.name || !editData.contact) {
-      alert("Please fill all required fields");
+      notify("Please fill all required fields");
       return;
     }
 
@@ -109,12 +115,12 @@ const SupplierRegistration = () => {
       toast.success("Supplier updated successfully!");
     } catch (err) {
       console.error("Failed to update supplier:", err.message);
-      alert("Failed to update supplier");
+      notify("Failed to update supplier");
     }
   };
 
-  const handleDelete = (id) => {
-    if (!window.confirm("Are you sure you want to delete this supplier?")) return;
+  const handleDelete = async (id) => {
+    if (!await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this supplier?", confirmText: "Delete" })) return;
 
     axios
       .delete(`${API_BASE_URL}/api/auth/supplier/${id}`, {
@@ -131,7 +137,7 @@ const SupplierRegistration = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 text-primary fw-bold border-bottom pb-2">Register New Supplier</h2>
+      <PageHero icon={HeroIcon} title="Register New Supplier" />
 
       {/* Form */}
       <form
@@ -199,7 +205,7 @@ const SupplierRegistration = () => {
           </div>
 
           <div className="col-12 pt-2">
-            <button type="submit" className="btn btn-success w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-success py-2 fs-5">
               ✅ Register Supplier
             </button>
           </div>
@@ -212,7 +218,7 @@ const SupplierRegistration = () => {
           <div className="modal-dialog">
             <div className="modal-content border-0 shadow-lg">
               <div className="modal-header bg-primary text-white">
-                <h5 className="modal-title">✏️ Edit Supplier</h5>
+                <h5 className="modal-title">Edit Supplier</h5>
                 <button className="btn-close btn-close-white" onClick={() => setEditingSupplier(null)} />
               </div>
               <div className="modal-body">
@@ -246,11 +252,11 @@ const SupplierRegistration = () => {
 
 
       {/* Suppliers Table */}
-      <h4 className="text-secondary mb-3">📋 Registered Suppliers</h4>
+      <h4 className="text-secondary mb-3">Registered Suppliers</h4>
 
-      <div className="table-responsive shadow-sm rounded border">
+      <div className="table-responsive data-card">
         <table className="table table-hover align-middle mb-0">
-          <thead className="table-light">
+          <thead>
             <tr>
               <th>Contact Person</th>
               <th>Company</th>
@@ -263,9 +269,7 @@ const SupplierRegistration = () => {
           <tbody>
             {suppliers.length === 0 ? (
               <tr>
-                <td colSpan="6" className="text-center text-muted py-4">
-                  No suppliers found
-                </td>
+                <td colSpan="6"><EmptyState compact icon={EmptyFaTruck} title="No suppliers yet" text="Register your first supplier using the form above." /></td>
               </tr>
             ) : (
               suppliers.map((s, idx) => (
@@ -293,7 +297,6 @@ const SupplierRegistration = () => {
       </div>
 
 
-      <ToastContainer />
     </div>
   );
 };

@@ -2,9 +2,15 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { FaMoneyBillWave, FaPlus, FaTrashAlt, FaSyncAlt } from "react-icons/fa";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaMoneyBillWave as HeroIcon } from "react-icons/fa";
+import { confirmDialog } from "../utils/dialogs";
+import PageSkeleton from "./Skeleton";
+import CountUp from "./CountUp";
+import { FiDollarSign, FiShoppingCart, FiArrowDownLeft, FiArrowUpRight, FiCheckCircle } from "react-icons/fi";
 
 const CashierSummary = () => {
   const [orders, setOrders] = useState([]);
@@ -283,7 +289,7 @@ const CashierSummary = () => {
   // ✅ Delete Other Income
   const deleteOtherIncome = async (id) => {
     if (isReadOnly) return;
-    if (!window.confirm("Are you sure you want to delete this cash in record?")) return;
+    if (!await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this cash in record?", confirmText: "Delete" })) return;
 
     try {
       await axios.delete(`${API_BASE_URL}/api/auth/income/other/${id}`, {
@@ -301,7 +307,7 @@ const CashierSummary = () => {
   // ✅ Delete Other Expense
   const deleteOtherExpense = async (id) => {
     if (isReadOnly) return;
-    if (!window.confirm("Are you sure you want to delete this cash out record?")) return;
+    if (!await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this cash out record?", confirmText: "Delete" })) return;
 
     try {
       await axios.delete(`${API_BASE_URL}/api/auth/expense/other/${id}`, {
@@ -441,23 +447,12 @@ const CashierSummary = () => {
   };
 
   if (loading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-100">
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-3">Loading cashier data...</p>
-        </div>
-      </div>
-    );
+    return <PageSkeleton kpis={6} rows={4} cols={5} />;
   }
 
   return (
     <div className="container my-4">
-      <h2 className="mb-4 text-success fw-bold">
-        <FaMoneyBillWave className="me-2" /> Cashier Shift Summary
-      </h2>
+      <PageHero icon={HeroIcon} title="Cashier Shift Summary" />
 
       {/* Date & Starting Cash */}
       <div className="card shadow-sm p-3 mb-4">
@@ -606,7 +601,7 @@ const CashierSummary = () => {
                 </div>
                 <div className="col-md-2">
                   <button
-                    className="btn btn-outline-success w-100"
+                    className="btn btn-primary w-100"
                     onClick={addOtherIncome}
                     disabled={
                       isReadOnly ||
@@ -779,7 +774,7 @@ const CashierSummary = () => {
                 </div>
                 <div className="col-md-2">
                   <button
-                    className="btn btn-outline-danger w-100"
+                    className="btn btn-primary w-100"
                     onClick={addOtherExpense}
                     disabled={
                       isReadOnly ||
@@ -872,7 +867,7 @@ const CashierSummary = () => {
       {/* Cash Out Section */}
       <div className="card shadow-sm mb-4">
         <div className="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
-          <h6 className="mb-0">➖ Other Cash Out (Given to Boss, etc.)</h6>
+          <h6 className="mb-0">Other Cash Out (Given to Boss, etc.)</h6>
           {isReadOnly && <span className="badge bg-light text-dark">Locked</span>}
         </div>
         <div className="card-body">
@@ -946,46 +941,37 @@ const CashierSummary = () => {
           {
             label: "Starting Cash Float",
             value: `${symbol}${formatCurrency(startingCashNum)}`,
-            bg: "#546E7A",   // blue-grey — neutral starting point
-            icon: "💵",
+            icon: <FiDollarSign />,
           },
           {
             label: "Cash from Orders",
             value: `${symbol}${formatCurrency(totalCashFromOrders)}`,
-            bg: "#1976D2",   // blue — order revenue
-            icon: "🛒",
+            icon: <FiShoppingCart />,
           },
           {
             label: "Total Cash In",
             value: `${symbol}${formatCurrency(totalCashIn)}`,
-            bg: "#2E7D32",   // green — money coming in
-            icon: "📥",
+            icon: <FiArrowDownLeft />,
           },
           {
             label: "Total Cash Out",
             value: `${symbol}${formatCurrency(totalCashOut)}`,
-            bg: "#C62828",   // red — money going out
-            icon: "📤",
+            icon: <FiArrowUpRight />,
           },
           {
             label: "Expected Closing Cash",
             value: `${symbol}${formatCurrency(expectedClosingCash)}`,
-            bg: "#4527A0",   // purple — final balance
-            icon: "✅",
+            icon: <FiCheckCircle />,
           },
         ].map((card, idx) => (
           <div className="col-6 col-md-4" key={idx}>
-            <div
-              className="card stat-card text-white shadow h-100"
-              style={{
-                background: `linear-gradient(135deg, ${card.bg} 0%, ${card.bg}BB 100%)`,
-                borderTop: "3px solid rgba(255,255,255,0.25)",
-              }}
-            >
-              <div className="card-body text-center py-3 px-2">
-                <div style={{ fontSize: "1.6rem", marginBottom: "4px" }}>{card.icon}</div>
-                <div style={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", opacity: 0.85, marginBottom: "4px" }}>{card.label}</div>
-                <div style={{ fontSize: "1.2rem", fontWeight: 700 }}>{card.value}</div>
+            <div className={`card kpi-card h-100 ${card.label === "Expected Closing Cash" ? "system-featured-card" : ""}`}>
+              <div className="card-body">
+                <div className="kpi-top">
+                  <span className="kpi-icon tone-primary">{card.icon}</span>
+                </div>
+                <div className="kpi-label">{card.label}</div>
+                <div className="kpi-value"><CountUp value={card.value} /></div>
               </div>
             </div>
           </div>
@@ -1002,7 +988,7 @@ const CashierSummary = () => {
             <p className="text-muted">No cash-received orders found for this date.</p>
           ) : (
             <div className="table-responsive">
-              <table className="table table-striped table-hover">
+              <table className="table table-hover">
                 <thead>
                   <tr>
                     <th>Order ID</th>
@@ -1063,7 +1049,6 @@ const CashierSummary = () => {
         </button>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

@@ -13,12 +13,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    #8b5cf6 0%,
-    #10b981 50%,
-    #3b82f6 100%
-  );
+  background: var(--primary);
   mask: radial-gradient(
     farthest-side at 50% 50%,
     transparent 90%,
@@ -29,11 +24,7 @@
 }
 
 .circular-countdown .ring.overdue {
-  background: conic-gradient(
-    from 0deg,
-    #ef4444 0%,
-    #ef4444 100%
-  );
+  background: var(--danger);
 }
 
 .circular-countdown .time-display {
@@ -46,7 +37,7 @@
 }
 
 .circular-countdown .time-display.overdue {
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .countdown-ring {
@@ -62,13 +53,13 @@
 }
 
 .countdown-ring .ring-bg {
-  stroke: #e2e8f0;
+  stroke: var(--border-light);
   stroke-width: 4;
   fill: none;
 }
 
 .countdown-ring .ring-progress {
-  stroke: #3b82f6;
+  stroke: var(--primary);
   stroke-width: 4;
   fill: none;
   stroke-linecap: round;
@@ -76,5 +67,8 @@
 }
 
 .countdown-ring .ring-progress.overdue {
-  stroke: #ef4444;
+  stroke: var(--danger);
 }
+.ticket-card.ticket-overdue { border-color: var(--danger-300); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08); }
+.ticket-card.ticket-overdue .ticket-head { background: var(--danger-50); }
+.ticket-card .list-group-item { border-color: var(--border-light); font-size: var(--font-size-sm); }

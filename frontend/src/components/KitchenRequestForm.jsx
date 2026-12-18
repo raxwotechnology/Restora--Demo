@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUtensils as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaClipboardList as EmptyFaClipboardList } from "react-icons/fa";
 
 const KitchenRequestForm = () => {
   const [formData, setFormData] = useState({
@@ -67,10 +71,7 @@ const KitchenRequestForm = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="text-primary mb-4 border-bottom pb-2">
-        Request Kitchen Supplies
-      </h2>
-      <ToastContainer />
+      <PageHero icon={HeroIcon} title="Request Kitchen Supplies" />
 
       {/* Form */}
       <form
@@ -137,7 +138,7 @@ const KitchenRequestForm = () => {
           </div>
 
           <div className="col-12 pt-2">
-            <button type="submit" className="btn btn-success w-100 py-2 fs-5">
+            <button type="submit" className="btn btn-success py-2 fs-5">
               ✅ Submit Request
             </button>
           </div>
@@ -145,16 +146,16 @@ const KitchenRequestForm = () => {
       </form>
 
       {/* Requests Table */}
-      <h4 className="text-secondary mb-3">📋 Your Recent Requests</h4>
+      <h4 className="text-secondary mb-3">Your Recent Requests</h4>
 
       {loading ? (
         <p className="text-info">Loading...</p>
       ) : requests.length === 0 ? (
-        <p className="text-muted">No requests found.</p>
+        <EmptyState icon={EmptyFaClipboardList} title="No requests yet" text="Submit a supply request and it will be listed here." />
       ) : (
-        <div className="table-responsive shadow-sm rounded border">
-          <table className="table table-hover table-bordered align-middle mb-0">
-            <thead className="table-light">
+        <div className="table-responsive data-card">
+          <table className="table table-hover align-middle mb-0">
+            <thead>
               <tr>
                 <th>Date</th>
                 <th>Item</th>

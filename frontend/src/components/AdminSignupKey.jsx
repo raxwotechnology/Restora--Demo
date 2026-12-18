@@ -2,6 +2,10 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaKey as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaKey as EmptyFaKey } from "react-icons/fa";
 
 const AdminSignupKey = () => {
   const [keys, setKeys] = useState([]);
@@ -43,7 +47,7 @@ const AdminSignupKey = () => {
 
   return (
     <div className="container my-5">
-      <h2 className="mb-4 text-center">Signup Keys</h2>
+      <PageHero icon={HeroIcon} title="Signup Keys" subtitle="Manage registration keys for new staff" />
 
       <div className="d-flex justify-content-center mb-4">
         <button className="btn btn-primary" onClick={generateKey}>
@@ -52,7 +56,7 @@ const AdminSignupKey = () => {
       </div>
 
       {keys.length === 0 ? (
-        <p className="text-center text-muted">No signup keys found.</p>
+        <EmptyState icon={EmptyFaKey} title="No signup keys" text="Generate a key to let new staff register." />
       ) : (
         <ul className="list-group shadow rounded">
           {keys.map((key) => (

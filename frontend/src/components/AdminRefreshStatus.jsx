@@ -1,8 +1,11 @@
 // components/AdminRefreshStatus.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaRedo as HeroIcon } from "react-icons/fa";
+import { confirmDialog } from "../utils/dialogs";
 
 const AdminRefreshStatus = () => {
   const [refreshed, setRefreshed] = useState(true);
@@ -30,7 +33,7 @@ const AdminRefreshStatus = () => {
 
   // Reset to "not refreshed" (always sets false)
   const handleReset = async () => {
-    if (!window.confirm("Are you sure? This will show a refresh badge to all users until they reload.")) {
+    if (!await confirmDialog({ title: "Reset refresh badge", message: "Are you sure? This will show a refresh badge to all users until they reload.", confirmText: "Reset" })) {
       return;
     }
     setResetting(true);
@@ -52,7 +55,7 @@ const AdminRefreshStatus = () => {
 
   return (
     <div className="container my-4">
-      <h2>System Refresh Indicator</h2>
+      <PageHero icon={HeroIcon} title="System Refresh Indicator" subtitle="Notify all users to refresh after an update" />
       <p className="text-muted">
         Use this to notify all users that a refresh is required (e.g., after an update).
       </p>
@@ -93,7 +96,6 @@ const AdminRefreshStatus = () => {
         The badge disappears only after a user performs a hard refresh.
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

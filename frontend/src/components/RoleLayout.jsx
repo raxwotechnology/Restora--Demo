@@ -6,19 +6,21 @@ import {
   FaBars, FaSignOutAlt, FaTachometerAlt, FaUsers, FaKey, FaFileInvoice,
   FaChartBar, FaUserTie, FaCalendarCheck, FaTruck, FaMoneyBillWave,
   FaMoneyCheckAlt, FaUtensils, FaDollarSign, FaShoppingCart, FaHistory,
-  FaBookOpen, FaClipboardList, FaUserCircle, FaPercentage, FaTruckLoading,
+  FaBookOpen, FaClipboardList, FaPercentage, FaTruckLoading,
   FaFirstOrder, FaMotorcycle, FaUserClock, FaCashRegister, FaBookReader,
-  FaCoins, FaWallet, FaPrint, FaUserTag, FaDatabase, FaChevronDown, FaChevronRight
+  FaCoins, FaWallet, FaPrint, FaUserTag, FaDatabase, FaChevronDown, FaChevronRight, FaMapMarkerAlt, FaSms
 } from "react-icons/fa";
 import "./Sidebar.css";
 import "../styles/GlobalDesignSystem.css";
 import NotificationCenter from "./NotificationCenter";
+import ThemeToggle from "./ThemeToggle";
 import useRefreshStatus from "../hooks/useRefreshStatus";
 import { FaRedo } from "react-icons/fa";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
-import { updateFavicon } from "../utils/updateFavicon";
-import LogoImage from "../upload/logo.png";
+import LogoFull from "../upload/logo-full.png";
+import LogoIcon from "../upload/logo-icon.png";
+import Breadcrumbs from "./Breadcrumbs";
 
 const RoleLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -33,7 +35,15 @@ const RoleLayout = () => {
   const [openGroups, setOpenGroups] = useState({});
 
   const [restaurantName, setRestaurantName] = useState("Swetha Cafe & Restaurant");
-  const [restaurantLogo, setRestaurantLogo] = useState("");
+  const [branches, setBranches] = useState([]);
+  const [activeBranch, setActiveBranch] = useState(localStorage.getItem('activeBranchId') || '');
+  useEffect(() => {
+    if (!user || !['admin', 'cashier'].includes(user.role)) return;
+    axios.get(`${API_BASE_URL}/api/branches`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }).then(({ data }) => setBranches(data.filter(branch => branch.active))).catch(() => {});
+    const sync = () => setActiveBranch(localStorage.getItem('activeBranchId') || '');
+    window.addEventListener('activeBranchChanged', sync);
+    return () => window.removeEventListener('activeBranchChanged', sync);
+  }, [user?.role]);
 
   const handleHardRefresh = async () => {
     await markAsRefreshed();
@@ -53,9 +63,6 @@ const RoleLayout = () => {
         if (cachedAt && cached && Date.now() - parseInt(cachedAt) < TTL) {
           const data = JSON.parse(cached);
           setRestaurantName(data.name || "Swetha Cafe & Restaurant");
-          const logoUrl = data.logo || "";
-          setRestaurantLogo(logoUrl);
-          if (logoUrl) updateFavicon(logoUrl);
           return;
         }
       } catch {}
@@ -65,9 +72,6 @@ const RoleLayout = () => {
       const res = await axios.get(`${API_BASE_URL}/api/auth/settings/restaurant`);
       if (res.data) {
         setRestaurantName(res.data.name || "Swetha Cafe & Restaurant");
-        const logoUrl = res.data.logo || "";
-        setRestaurantLogo(logoUrl);
-        if (logoUrl) updateFavicon(logoUrl);
         // Save to cache
         try {
           localStorage.setItem(CACHE_KEY,    JSON.stringify(res.data));
@@ -88,10 +92,6 @@ const RoleLayout = () => {
       window.removeEventListener("restaurantSettingsUpdated", onUpdate);
     };
   }, []);
-
-  const nameParts = restaurantName.split(" ");
-  const brandName = nameParts[0] || "Swetha";
-  const brandSub = nameParts.slice(1).join(" ") || "Cafe & Restaurant";
 
   useEffect(() => {
     const handleResize = () => {
@@ -173,6 +173,7 @@ const RoleLayout = () => {
           <>
             {createMenuItem("/admin", "Dashboard", FaTachometerAlt)}
             {createMenuItem("/cashier/today", "Daily Report", FaBookOpen)}
+            {createMenuItem("/admin/branches", "Branches", FaMapMarkerAlt)}
 
             {createGroup("orders", "Orders", FaShoppingCart, [
               ["/cashier", "Order Management", FaCashRegister],
@@ -184,6 +185,7 @@ const RoleLayout = () => {
 
             {createGroup("menu", "Menu & Kitchen", FaUtensils, [
               ["/kitchen/menu", "Manage Menu", FaClipboardList],
+              ["/admin/stock", "Stock Management", FaTruckLoading],
             ])}
 
             {createGroup("people", "People", FaUserTie, [
@@ -199,6 +201,8 @@ const RoleLayout = () => {
             ])}
 
             {createGroup("finance", "Finance", FaMoneyBillWave, [
+              ["/admin/bank", "Bank Accounts", FaWallet],
+              ["/admin/transactions", "Transactions", FaMoneyCheckAlt],
               ["/cashier/other-income", "Other Incomes", FaCoins],
               ["/cashier/other-expences", "Other Expenses", FaWallet],
               ["/admin/expenses", "Supplier Expenses", FaMoneyBillWave],
@@ -211,7 +215,10 @@ const RoleLayout = () => {
             ])}
 
             {createGroup("reports", "Reports", FaChartBar, [
-              ["/admin/report", "Monthly Report", FaChartBar],
+              ["/admin/report", "Daily & Range Report", FaChartBar],
+              ["/admin/business-prediction", "Business Prediction", FaChartBar],
+              ["/admin/social-analytics", "Social Analytics", FaChartBar],
+              ["/admin/website-performance", "Website Performance", FaTachometerAlt],
             ])}
 
             {createGroup("settings", "Settings", FaKey, [
@@ -220,7 +227,9 @@ const RoleLayout = () => {
               ["/printer-settings", "Printer Settings", FaPrint],
               ["/admin/signup-key", "Signup Key", FaKey],
               ["/admin/restaurant-settings", "Restaurant Settings", FaUtensils],
+              ["/admin/bill-customization", "Bill Customization", FaFileInvoice],
               ["/admin/currency", "Currency", FaDollarSign],
+              ["/admin/sms", "Customer SMS", FaSms],
               ["/admin/db-Status", "Database Status", FaDatabase],
               ["/admin/refresh-update", "Update Refresh", FaRedo],
             ])}
@@ -263,6 +272,29 @@ const RoleLayout = () => {
     }
   };
 
+  const ROUTE_LABELS = {
+    "/admin/stock": "Stock Management",
+    "/admin/bank": "Bank Accounts", "/admin/transactions": "Transactions",
+    "/admin": "Dashboard", "/admin/users": "Users", "/admin/employees": "Employees",
+    "/admin/customers": "Customers", "/admin/attendance": "Attendance",
+    "/admin/suppliers": "Suppliers", "/admin/expenses": "Expenses", "/admin/salaries": "Salaries",
+    "/admin/bills": "Bills", "/admin/report": "Daily & Range Report", "/admin/currency": "Currency",
+    "/admin/branches": "Branches", "/admin/social-analytics": "Social Analytics", "/admin/website-performance": "Website Performance", "/admin/business-prediction": "Business Prediction", "/admin/sms": "Customer SMS",
+    "/admin/bill-customization": "Bill Customization", "/admin/restaurant-settings": "Restaurant Settings", "/admin/service-charge": "Service Charge",
+    "/admin/delivery-charges": "Delivery Charges", "/admin/db-Status": "Database Status",
+    "/admin/signup-key": "Signup Key", "/cashier": "Order Management", "/cashier/orders": "Order History",
+    "/cashier/today": "Daily Report", "/cashier/takeaway-orders": "Takeaway Orders",
+    "/cashier/driver-register": "Drivers", "/cashier/other-income": "Other Income",
+    "/cashier/other-expences": "Other Expenses", "/cashier-summery": "Cashier Summary",
+    "/kitchen": "Live Orders", "/kitchen/history": "Order History", "/kitchen/menu": "Menu",
+    "/cashier/menu": "Menu", "/admin/menu": "Menu", "/kitchen/kitchen-requestsForm": "Admin Requests",
+    "/kitchen/attendance/add": "Attendance", "/printer-settings": "Printer Settings",
+  };
+  const pageLabel = ROUTE_LABELS[location.pathname] || "Workspace";
+  const roleLabel = { admin: "Admin", cashier: "Cashier", kitchen: "Kitchen" }[user?.role] || "Staff";
+  const displayName = user?.name || user?.username || user?.email || roleLabel;
+  const initial = String(displayName).trim().charAt(0).toUpperCase() || "U";
+
   const getSidebarClass = () => {
     const isOpen = sidebarOpen || (isHovered && !isMobile);
     return isOpen ? "open" : "collapsed";
@@ -285,28 +317,12 @@ const RoleLayout = () => {
           onMouseEnter={() => !isMobile && !sidebarOpen && setIsHovered(true)}
           onMouseLeave={() => !isMobile && !sidebarOpen && setIsHovered(false)}
         >
-          <div className="sidebar-header d-flex align-items-center">
-            {restaurantLogo ? (
-              <img
-                src={restaurantLogo}
-                alt="Logo"
-                className="sidebar-logo flex-shrink-0 rounded-2"
-                style={{ objectFit: "contain", maxWidth: isSidebarExpanded ? "140px" : "42px", maxHeight: "42px", width: "auto", height: "auto" }}
-              />
-            ) : (
-              <div
-                className="sidebar-logo-fallback flex-shrink-0 rounded-2 d-flex align-items-center justify-content-center"
-                style={{ width: "36px", height: "36px", background: "rgba(255,255,255,0.1)", color: "#e85d04" }}
-              >
-                <FaUtensils size={18} />
-              </div>
-            )}
-            {isSidebarExpanded && (
-              <div className="sidebar-brand ms-2">
-                <div className="sidebar-brand-name" style={{ fontSize: "1.1rem", fontWeight: "bold" }}>{brandName}</div>
-                <div className="sidebar-brand-sub" style={{ fontSize: "0.75rem", opacity: 0.8 }}>{brandSub}</div>
-              </div>
-            )}
+          <div className="sidebar-header">
+            <img
+              src={isSidebarExpanded ? LogoFull : LogoIcon}
+              alt="Restora"
+              className={`sidebar-brand-logo ${isSidebarExpanded ? "" : "icon-only"}`}
+            />
           </div>
           <ul className="sidebar-menu">{renderSidebarMenu()}</ul>
         </aside>
@@ -318,36 +334,30 @@ const RoleLayout = () => {
             <button className="btn-toggle" onClick={toggleSidebar}>
               <FaBars />
             </button>
-            <span className="session-timer">⏳ Session expires in: {countdown}</span>
-            <div>
-              <NotificationCenter />
-            </div>
-            <button
-              className="btn btn-outline-secondary ms-2 d-flex align-items-center justify-content-center position-relative"
-              onClick={handleHardRefresh}
-              title="Hard refresh page"
-              style={{ width: "36px", height: "36px", padding: 0 }}
-            >
-              <FaRedo />
-              {!refreshed && (
-                <span
-                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-                  style={{ fontSize: "0.65em", minWidth: "16px", height: "16px", display: "flex", alignItems: "center", justifyContent: "center" }}
-                >
-                  1
-                </span>
-              )}
-            </button>
+            <img src={LogoIcon} alt="" className="navbar-brand-icon" />
+            <span className="restaurant-chip" title="Restaurant">{restaurantName}</span>
+            {branches.length > 1 && <select className="form-select form-select-sm branch-selector" aria-label="Active branch for new orders" value={activeBranch} onChange={e => { setActiveBranch(e.target.value); if (e.target.value) localStorage.setItem('activeBranchId', e.target.value); else localStorage.removeItem('activeBranchId'); window.dispatchEvent(new Event('activeBranchChanged')); }}><option value="">Main Branch</option>{branches.filter(branch => !branch.isMain).map(branch => <option key={branch._id} value={branch._id}>{branch.name}</option>)}</select>}
           </div>
           <div className="navbar-right" ref={dropdownRef}>
+            <span className="context-chip">{roleLabel} • {pageLabel}</span>
+            <span className="session-timer">⏳ {countdown}</span>
+            <NotificationCenter />
+            <button className="btn-toggle refresh-btn" onClick={handleHardRefresh} title="Hard refresh page">
+              <FaRedo />
+              {!refreshed && <span className="refresh-dot">1</span>}
+            </button>
+            <ThemeToggle />
             <div className="user-dropdown">
               <div
                 className="user-toggle"
                 onClick={() => setUserDropdown(!userDropdown)}
-                style={{ cursor: "pointer" }}
               >
-                <FaUserCircle className="user-icon" />
-                <span className="user-role">{user?.role}</span>
+                <span className="user-avatar">{initial}</span>
+                <span className="user-meta">
+                  <span className="user-name">{displayName}</span>
+                  <span className="user-role">{roleLabel}</span>
+                </span>
+                <FaChevronDown size={10} className="user-caret" />
               </div>
               {userDropdown && (
                 <div className="dropdown-menu show">
@@ -361,7 +371,11 @@ const RoleLayout = () => {
         </header>
 
         <main className="page-content">
-          <Outlet />
+          <Breadcrumbs role={user?.role} />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+            {Number(localStorage.getItem("currencyExchangeRate") || 1) !== 1 && <p className="small text-muted mt-4"><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Rates by ExchangeRate-API</a></p>}
+          </div>
         </main>
       </div>
     </div>

@@ -1,10 +1,17 @@
+import BillCustomization from './components/BillCustomization';
+import SmsSettings from './components/SmsSettings';
+import Branches from './components/Branches';
+import SocialAnalytics from './components/SocialAnalytics';
+import WebsitePerformance from './components/WebsitePerformance';
+import BusinessPrediction from './components/BusinessPrediction';
 // App.jsx
+import Login from "./components/Login";
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
-import Home from './components/Home';
-import AdminLogin from './components/AdminLogin';
-import CashierLogin from './components/CashierLogin';
-import KitchenLogin from './components/KitchenLogin';
+import { Routes, Route, Navigate } from 'react-router-dom';
+
+
+
+
 
 import CashierSignup from "./components/CashierSignup";
 import KitchenSignup from "./components/KitchenSignup";
@@ -36,6 +43,8 @@ import MonthlyReport from "./components/MonthlyReport";
 
 // Admin Pages
 import AdminDashboard from "./components/AdminDashboard";   // ✅ Add
+import AdminStock from "./components/AdminStock";
+import AdminBanking from "./components/AdminBanking";
 import AdminUsers from "./components/AdminUsers";           // ✅ Add
 import AdminSignupKey from "./components/AdminSignupKey";   // ✅ Add
 
@@ -83,10 +92,11 @@ function App() {
   
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/admin-login" element={<AdminLogin />} />
-      <Route path="/cashier-login" element={<CashierLogin />} />
-      <Route path="/kitchen-login" element={<KitchenLogin />} />
+      <Route path="/" element={<Login />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/admin-login" element={<Navigate to="/login" replace />} />
+      <Route path="/cashier-login" element={<Navigate to="/login" replace />} />
+      <Route path="/kitchen-login" element={<Navigate to="/login" replace />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
       
@@ -105,6 +115,9 @@ function App() {
       >
 
         <Route index path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/stock" element={<AdminStock />} />
+        <Route path="/admin/bank" element={<AdminBanking />} />
+        <Route path="/admin/transactions" element={<AdminBanking transactions />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/signup-key" element={<AdminSignupKey />} />
         <Route path="/admin/employees" element={<AdminEmployees />} />
@@ -121,6 +134,12 @@ function App() {
 
 
         <Route path="/admin/currency" element={<CurrencySettings />} />
+        <Route path="/admin/bill-customization" element={<BillCustomization />} />
+        <Route path="/admin/sms" element={<SmsSettings />} />
+        <Route path="/admin/branches" element={<Branches />} />
+        <Route path="/admin/social-analytics" element={<SocialAnalytics />} />
+        <Route path="/admin/website-performance" element={<WebsitePerformance />} />
+        <Route path="/admin/business-prediction" element={<BusinessPrediction />} />
         <Route path="/admin/restaurant-settings" element={<RestaurantSettings />} />
         <Route path="/admin/kitchen-requests" element={<AdminKitchenRequests />} />
         <Route path="/admin/service-charge" element={<AdminServiceCharge />} />

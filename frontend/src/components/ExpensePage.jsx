@@ -3,9 +3,14 @@ import axios from "axios";
 import Select from "react-select";
 import CreatableSelect from 'react-select/creatable';
 import makeAnimated from 'react-select/animated';
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaMoneyBillWave as HeroIcon } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaMoneyBillWave as EmptyFaMoneyBillWave } from "react-icons/fa";
 
 const ExpensePage = () => {
   const [suppliers, setSuppliers] = useState([]);
@@ -211,7 +216,7 @@ const ExpensePage = () => {
       });
       setSuppliers(res.data);
     } catch (err) {
-      alert("Failed to load suppliers");
+      notify("Failed to load suppliers");
     }
   };
 
@@ -224,7 +229,7 @@ const ExpensePage = () => {
       console.log("Fetched expenses:", res.data);
       setExpenses(res.data);
     } catch (err) {
-      alert("Failed to load expenses");
+      notify("Failed to load expenses");
     }
   };
 
@@ -239,7 +244,7 @@ const ExpensePage = () => {
     e.preventDefault();
 
     if (!formData.supplier || !formData.amount || !formData.billNo) {
-      alert("Please select supplier, enter amount, and provide bill number");
+      notify("Please select supplier, enter amount, and provide bill number");
       return;
     }
 
@@ -381,7 +386,7 @@ const ExpensePage = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 text-primary fw-bold border-bottom pb-2">Record Supplier Expense</h2>
+      <PageHero icon={HeroIcon} title="Record Supplier Expense" />
 
       {/* Expense Form */}
       <form onSubmit={handleSubmit} className="p-4 bg-white shadow-sm rounded border mb-5">
@@ -472,7 +477,7 @@ const ExpensePage = () => {
           <div className="col-12">
             <hr className="my-3" />
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="text-secondary mb-0">📋 Bill Items</h5>
+              <h5 className="text-secondary mb-0">Bill Items</h5>
               <button
                 type="button"
                 className="btn btn-outline-primary btn-sm"
@@ -485,8 +490,8 @@ const ExpensePage = () => {
 
             {billItems.length > 0 && (
               <div className="table-responsive mb-3">
-                <table className="table table-bordered table-sm align-middle">
-                  <thead className="table-light">
+                <table className="table table-sm align-middle">
+                  <thead>
                     <tr>
                       <th style={{ width: "25%" }}>Item Description</th>
                       <th style={{ width: "25%" }}>Link Menu (Restock)</th>
@@ -590,7 +595,7 @@ const ExpensePage = () => {
                                 <input
                                   type="text"
                                   className="form-control form-control-sm text-muted"
-                                  style={{ fontSize: "0.75rem", backgroundColor: "#f8f9fa", fontStyle: "italic" }}
+                                  style={{ fontSize: "0.75rem", backgroundColor: "var(--bg-secondary)", fontStyle: "italic" }}
                                   value={item.note || ""}
                                   readOnly
                                   placeholder="Stock Note"
@@ -669,7 +674,7 @@ const ExpensePage = () => {
           </div>
 
           <div className="col-12 mt-3">
-            <button type="submit" className="btn btn-success w-100 py-2 fs-5" disabled={loading}>
+            <button type="submit" className="btn btn-success py-2 fs-5" disabled={loading}>
               {loading ? "Processing..." : (editingId ? "✏️ Update Expense" : "+ Add New Expense")}
             </button>
           </div>
@@ -704,10 +709,10 @@ const ExpensePage = () => {
       </form>
 
       {/* Expenses Table */}
-      <h4 className="mb-3 text-secondary">📋 Recent Expenses</h4>
-      <div className="table-responsive shadow-sm rounded border">
-        <table className="table table-bordered table-striped align-middle mb-0">
-          <thead className="table-dark">
+      <h4 className="mb-3 text-secondary">Recent Expenses</h4>
+      <div className="table-responsive data-card">
+        <table className="table align-middle mb-0">
+          <thead>
             <tr>
               <th>Date</th>
               <th>Bill No</th>
@@ -722,9 +727,7 @@ const ExpensePage = () => {
           <tbody>
             {expenses.length === 0 ? (
               <tr>
-                <td colSpan="8" className="text-center text-muted py-4">
-                  No expenses found
-                </td>
+                <td colSpan="8"><EmptyState compact icon={EmptyFaMoneyBillWave} title="No expenses recorded" text="Supplier expenses you add will appear here." /></td>
               </tr>
             ) : (
               expenses.map((exp, idx) => (
@@ -783,7 +786,7 @@ const ExpensePage = () => {
                       <td colSpan="8">
                         <div className="p-2">
                           <strong className="text-muted">📋 Bill Items:</strong>
-                          <table className="table table-sm table-bordered mt-2 mb-0">
+                          <table className="table table-sm mt-2 mb-0">
                             <thead className="table-secondary">
                               <tr>
                                 <th style={{ width: "50%" }}>Description</th>
@@ -929,7 +932,6 @@ const ExpensePage = () => {
           </div>
         </div>
       )}
-      <ToastContainer />
     </div>
   );
 };

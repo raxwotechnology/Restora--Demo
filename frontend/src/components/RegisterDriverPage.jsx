@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaMotorcycle as HeroIcon } from "react-icons/fa";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaMotorcycle as EmptyFaMotorcycle } from "react-icons/fa";
 
 const RegisterDriverPage = () => {
   const [formData, setFormData] = useState({
@@ -116,7 +121,7 @@ const RegisterDriverPage = () => {
 
   // Delete driver
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this driver?");
+    const confirmDelete = await confirmDialog({ title: "Delete record", message: "Are you sure you want to delete this driver?", confirmText: "Delete" });
     if (!confirmDelete) return;
 
     try {
@@ -151,8 +156,7 @@ const RegisterDriverPage = () => {
 
   return (
     <div className="container my-4">
-      <h2 className="mb-2 fw-bold text-primary">Register Delivery Driver</h2>
-      <p className="mb-4 text-muted border-bottom pb-2">Add new delivery driver for Takeaway Orders</p>
+      <PageHero icon={HeroIcon} title="Register Delivery Driver" subtitle="Add new delivery driver for Takeaway Orders" />
 
       <div className="card shadow-sm border p-4 mt-4">
         <form onSubmit={handleSubmit}>
@@ -245,7 +249,7 @@ const RegisterDriverPage = () => {
           </div>
 
           {/* Submit Button */}
-          <button className="btn btn-success w-100 py-2 fs-5" type="submit">
+          <button className="btn btn-success py-2 fs-5" type="submit">
             🚓 Register Driver
           </button>
         </form>
@@ -265,12 +269,12 @@ const RegisterDriverPage = () => {
 
         {/* Driver Table */}
         {filteredDrivers.length === 0 && (
-          <p className="text-muted">No drivers found</p>
+          <EmptyState icon={EmptyFaMotorcycle} title="No drivers yet" text="Register a delivery driver using the form above." />
         )}
 
         <div className="table-responsive">
           <table className="table table-hover align-middle">
-            <thead className="table-light">
+            <thead>
               <tr>
                 <th>Name</th>
                 <th>NIC</th>
@@ -401,7 +405,6 @@ const RegisterDriverPage = () => {
 
 
 
-      <ToastContainer />
     </div>
 
 

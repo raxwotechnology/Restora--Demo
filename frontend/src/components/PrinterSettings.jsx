@@ -1,7 +1,7 @@
 // src/components/PrinterSettings.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
 import {
@@ -15,6 +15,11 @@ import {
   showTotalDisplay,
   clearCustomerDisplay
 } from "../utils/customerDisplay";
+import PageHero from "./PageHero";
+import { FaPrint as HeroIcon } from "react-icons/fa";
+import { confirmDialog } from "../utils/dialogs";
+import EmptyState from "./EmptyState";
+import { FaPrint as EmptyFaPrint } from "react-icons/fa";
 
 const PrinterSettings = () => {
   const [savedPrinters, setSavedPrinters] = useState([]);
@@ -179,7 +184,7 @@ const PrinterSettings = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this saved printer?")) return;
+    if (!await confirmDialog({ title: "Delete record", message: "Delete this saved printer?", confirmText: "Delete" })) return;
     try {
       const token = localStorage.getItem("token");
       await axios.delete(`${API_BASE_URL}/api/auth/printers/${id}`, {
@@ -195,11 +200,11 @@ const PrinterSettings = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold text-success border-bottom pb-2">🖨️ Printer & Peripheral Settings</h2>
+      <PageHero icon={HeroIcon} title="Printer & Peripheral Settings" />
 
       {/* Kitchen Wi-Fi Printer Setup */}
       <div className="card p-4 mb-4 shadow-sm border-0 bg-white rounded-3">
-        <h4 className="mb-3 text-warning fw-bold">🍳 Kitchen Wi-Fi Printer (KOT Auto-Print)</h4>
+        <h4 className="mb-3 text-warning fw-bold">Kitchen Wi-Fi Printer (KOT Auto-Print)</h4>
         <p className="text-muted small mb-3">
           Configure your <strong>Kitchen Thermal Printer</strong> connected via Wi-Fi / Local Network IP.
           When a cashier places an order, the system will automatically send real-time Kitchen Order Tickets (KOT) directly over your local network!
@@ -241,7 +246,7 @@ const PrinterSettings = () => {
             <div className="col-md-2">
               <button
                 type="submit"
-                className="btn btn-warning w-100 fw-bold"
+                className="btn btn-warning fw-bold"
                 disabled={savingWifi}
               >
                 {savingWifi ? "Saving..." : "💾 Save Kitchen Printer"}
@@ -253,7 +258,7 @@ const PrinterSettings = () => {
 
       {/* System QZ Tray Printer Selector */}
       <div className="card p-4 mb-4 shadow-sm border-0 bg-white rounded-3">
-        <h4 className="mb-3 text-primary fw-bold">🧾 USB / Local Printers (QZ Tray)</h4>
+        <h4 className="mb-3 text-primary fw-bold">USB / Local Printers (QZ Tray)</h4>
         <p className="text-muted small mb-3">
           Configure thermal printers connected to this PC via USB or driver. You can designate printers for either <strong>Cashier (Customer Bill)</strong> or <strong>Kitchen (KOT - Items & Qty Only)</strong>.
         </p>
@@ -291,7 +296,7 @@ const PrinterSettings = () => {
           </div>
           <div className="col-md-2">
             <button
-              className="btn btn-outline-primary w-100"
+              className="btn btn-outline-primary"
               onClick={loadSystemPrinters}
               disabled={loadingQZ}
             >
@@ -300,7 +305,7 @@ const PrinterSettings = () => {
           </div>
           <div className="col-md-2">
             <button
-              className="btn btn-primary w-100 fw-bold"
+              className="btn btn-primary fw-bold"
               onClick={handleSaveSystemPrinter}
               disabled={!selectedPrinter || saving}
             >
@@ -312,13 +317,13 @@ const PrinterSettings = () => {
 
       {/* Saved Printers List */}
       <div className="card p-4 mb-4 shadow-sm border-0 bg-white rounded-3">
-        <h4 className="mb-3 text-secondary fw-bold">📋 Configured Printers</h4>
+        <h4 className="mb-3 text-secondary fw-bold">Configured Printers</h4>
         {savedPrinters.length === 0 ? (
-          <div className="alert alert-info mb-0">No printers saved yet.</div>
+          <EmptyState icon={EmptyFaPrint} title="No printers saved" text="Add a kitchen or receipt printer above." />
         ) : (
-          <div className="table-responsive shadow-sm rounded border">
-            <table className="table table-bordered table-striped align-middle mb-0">
-              <thead className="table-dark">
+          <div className="table-responsive data-card">
+            <table className="table align-middle mb-0">
+              <thead>
                 <tr>
                   <th>Name</th>
                   <th>Type</th>
@@ -332,7 +337,7 @@ const PrinterSettings = () => {
                   <tr key={printer._id}>
                     <td className="fw-semibold">{printer.name}</td>
                     <td>
-                      <span className={`badge ${printer.type === 'wifi_network' ? 'bg-warning text-dark' : 'bg-info text-dark'}`}>
+                      <span className={`badge ${printer.type === 'wifi_network' ? 'badge-soft-warning' : 'badge-soft-info'}`}>
                         {printer.type === 'wifi_network' ? '📶 Wi-Fi / Network' : '🖥️ QZ Tray / USB'}
                       </span>
                     </td>
@@ -370,7 +375,7 @@ const PrinterSettings = () => {
       {/* VFD Customer Display Card */}
       <div className="card p-4 mb-4 shadow-sm border-0 bg-white rounded-3">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h4 className="mb-0 text-success fw-bold">📺 TP-210CE VFD Customer Display</h4>
+          <h4 className="mb-0 text-success fw-bold">TP-210CE VFD Customer Display</h4>
           <span className={`badge px-3 py-2 fs-6 ${displayConnected ? "bg-success" : "bg-secondary"}`}>
             {displayConnected ? "🟢 Connected" : "🔴 Disconnected"}
           </span>
@@ -455,7 +460,6 @@ const PrinterSettings = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

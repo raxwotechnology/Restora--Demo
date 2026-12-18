@@ -3,9 +3,13 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUserTag as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaUserTag as EmptyFaUserTag } from "react-icons/fa";
 
 const CustomerList = () => {
   const [customers, setCustomers] = useState([]);
@@ -94,7 +98,7 @@ const CustomerList = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 fw-bold border-bottom pb-2 text-primary">Customer Directory</h2>
+      <PageHero icon={HeroIcon} title="Customer Directory" />
 
       {/* Actions */}
       <div className="mb-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
@@ -102,10 +106,10 @@ const CustomerList = () => {
           <h5 className="mb-0">Total Customers: {totalCount}</h5>
         </div>
         <div className="d-flex gap-2">
-          <button className="btn btn-outline-success" onClick={exportToExcel}>
+          <button className="btn btn-outline-secondary" onClick={exportToExcel}>
             📊 Export to Excel
           </button>
-          <button className="btn btn-outline-danger" onClick={exportToPDF}>
+          <button className="btn btn-outline-secondary" onClick={exportToPDF}>
             🧾 Export to PDF
           </button>
         </div>
@@ -115,9 +119,9 @@ const CustomerList = () => {
       {loading ? (
         <p className="text-info">Loading customers...</p>
       ) : customers.length === 0 ? (
-        <p className="text-muted">No customers found.</p>
+        <EmptyState icon={EmptyFaUserTag} title="No customers yet" text="Customers are added automatically when they place an order." />
       ) : (
-        <div id="customer-table-container" className="table-responsive rounded shadow-sm border">
+        <div id="customer-table-container" className="table-responsive data-card">
           <table id="customer-table" className="table table-hover align-middle table-bordered mb-0">
             <thead className="table-primary">
               <tr>
@@ -169,7 +173,6 @@ const CustomerList = () => {
         </div>
       )}
 
-      <ToastContainer />
     </div>
   );
 };

@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaHistory as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaHistory as EmptyFaHistory } from "react-icons/fa";
 
 const KitchenOrderHistory = () => {
   const [orders, setOrders] = useState([]);
@@ -27,11 +31,11 @@ const KitchenOrderHistory = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4 text-primary border-bottom pb-2"> Kitchen - Order History</h2>
+      <PageHero icon={HeroIcon} title="Kitchen - Order History" />
 
-      <div className="table-responsive shadow-sm rounded border">
-        <table className="table table-hover align-middle table-bordered mb-0">
-          <thead className="table-light">
+      <div className="table-responsive data-card">
+        <table className="table table-hover align-middle mb-0">
+          <thead>
             <tr>
               <th>Date</th>
               <th>Status</th>
@@ -43,9 +47,7 @@ const KitchenOrderHistory = () => {
           <tbody>
             {completedOrders.length === 0 ? (
               <tr>
-                <td colSpan="5" className="text-center text-muted py-3">
-                  No completed orders yet.
-                </td>
+                <td colSpan="5"><EmptyState compact icon={EmptyFaHistory} title="No completed orders yet" text="Orders marked as ready will appear here." /></td>
               </tr>
             ) : (
               completedOrders.map((order) => (

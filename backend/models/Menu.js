@@ -2,6 +2,7 @@
 const mongoose = require("mongoose");
 
 const menuSchema = new mongoose.Schema({
+  stockHistory: [{ at: { type: Date, default: Date.now }, delta: Number, reason: String, actor: String }],
   name: {
     type: String,
     required: true

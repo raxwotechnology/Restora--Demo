@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Select from "react-select";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaUserClock as HeroIcon } from "react-icons/fa";
+import EmptyState from "./EmptyState";
+import { FaUserClock as EmptyFaUserClock } from "react-icons/fa";
 
 const AttendancePage = () => {
   const [employees, setEmployees] = useState([]);
@@ -143,7 +147,7 @@ const AttendancePage = () => {
 
   return (
     <div className="container mt-4">
-      <h2 className="mb-4 fw-bold text-primary border-bottom pb-2">Employee Time Punch</h2>
+      <PageHero icon={HeroIcon} title="Employee Time Punch" />
 
       {/* Employee Selection */}
       <div className="mb-4">
@@ -206,9 +210,10 @@ const AttendancePage = () => {
           {loading ? (
             <p>Loading...</p>
           ) : punches.length === 0 ? (
-            <p>No punches recorded yet.</p>
+            <EmptyState icon={EmptyFaUserClock} title="No punches yet" text="Clock in to start recording attendance for this employee." />
           ) : (
-            <table className="table table-bordered align-middle">
+            <div className="table-responsive">
+            <table className="table align-middle">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -257,11 +262,11 @@ const AttendancePage = () => {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
 
-      <ToastContainer />
     </div>
   );
 };

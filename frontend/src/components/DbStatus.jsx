@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaDatabase } from "react-icons/fa";
+import { notify } from "../utils/dialogs";
+import PageSkeleton from "./Skeleton";
 
 const MAX_STORAGE_MB = 512; // Atlas free-tiers
 
@@ -21,7 +25,7 @@ const DatabaseUsage = () => {
         setStats(res.data);
       } catch (err) {
         console.error("Failed to load DB stats:", err);
-        alert("Failed to load database usage");
+        notify("Failed to load database usage");
       } finally {
         setLoading(false);
       }
@@ -30,14 +34,7 @@ const DatabaseUsage = () => {
     fetchDbStats();
   }, []);
 
-  if (loading) return (
-    <div className="text-center my-5">
-      <div className="spinner-border text-primary" role="status">
-        <span className="visually-hidden">Loading...</span>
-      </div>
-      <p className="mt-2">Loading DB usage...</p>
-    </div>
-  );
+  if (loading) return <PageSkeleton kpis={0} rows={5} cols={4} />;
 
   if (!stats) return <div><p className="text-muted">No stats available.</p></div>;
 
@@ -49,12 +46,7 @@ const DatabaseUsage = () => {
     <div className="container py-4">
 
       {/* HEADER */}
-      <div className="mb-4 text-center">
-        <h2 className="fw-bold" style={{ letterSpacing: ".5px" }}>
-          MongoDB Atlas Storage Dashboard
-        </h2>
-        <p className="text-muted">Premium Admin View</p>
-      </div>
+      <PageHero icon={FaDatabase} title="Database Status" subtitle="MongoDB Atlas storage dashboard" />
 
       {/* TOP CARDS */}
       <div className="row g-4">
@@ -62,15 +54,9 @@ const DatabaseUsage = () => {
         {/* Card 1 */}
         <div className="col-md-6">
           <div
-            className="premium-card p-4 shadow-lg rounded-4"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(80,80,255,.2), rgba(140,50,255,.2))",
-              backdropFilter: "blur(10px)",
-            }}
+            className="premium-card surface-card p-4 h-100"
           >
-            <h5 className="fw-bold">
-              📊 Database Overview
+            <h5 className="fw-bold">Database Overview
             </h5>
             <p className="text-muted mb-3">Real-time storage insights</p>
 
@@ -83,17 +69,17 @@ const DatabaseUsage = () => {
               </li>
               <li className="mb-2">
                 <strong>Data Size:</strong>{" "}
-                <span className="badge bg-primary">
+                <span className="badge badge-soft-primary">
                   {stats.database.totalEstimatedSizeMB} MB
                 </span>
               </li>
               <li className="mb-2">
                 <strong>Storage Used:</strong>{" "}
-                <span className="badge bg-danger">{usedMB} MB</span>
+                <span className="badge badge-soft-danger">{usedMB} MB</span>
               </li>
               <li className="mb-2">
                 <strong>Balance:</strong>{" "}
-                <span className="badge bg-success">{freeMB} MB</span>
+                <span className="badge badge-soft-success">{freeMB} MB</span>
               </li>
             </ul>
 
@@ -118,14 +104,9 @@ const DatabaseUsage = () => {
         {/* Card 2 */}
         <div className="col-md-6">
           <div
-            className="premium-card p-4 shadow-lg rounded-4"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(255,170,60,.2), rgba(255,80,80,.2))",
-              backdropFilter: "blur(10px)",
-            }}
+            className="premium-card surface-card p-4 h-100"
           >
-            <h5 className="fw-bold">💾 Cluster Capacity</h5>
+            <h5 className="fw-bold">Cluster Capacity</h5>
             <p className="text-muted mb-3">512MB Free-Tier Limit</p>
 
             <ul className="list-unstyled">
@@ -134,11 +115,11 @@ const DatabaseUsage = () => {
               </li>
               <li className="mb-2">
                 <strong>Used:</strong>{" "}
-                <span className="badge bg-warning text-dark">{usedMB} MB</span>
+                <span className="badge badge-soft-warning">{usedMB} MB</span>
               </li>
               <li className="mb-2">
                 <strong>Free:</strong>{" "}
-                <span className="badge bg-success">{freeMB} MB</span>
+                <span className="badge badge-soft-success">{freeMB} MB</span>
               </li>
             </ul>
 
@@ -149,7 +130,7 @@ const DatabaseUsage = () => {
               </div>
               <div className="progress premium-progress">
                 <div
-                  className="progress-bar bg-dark"
+                  className="progress-bar"
                   style={{ width: `${percentageUsed}%` }}
                 ></div>
               </div>
@@ -160,13 +141,15 @@ const DatabaseUsage = () => {
       </div>
 
       {/* COLLECTION TABLE */}
-      <div className="card shadow-lg mt-5 border-0 rounded-4">
-        <div className="card-body p-4">
-          <h4 className="fw-bold mb-3">📁 Collection Breakdown</h4>
+      <div className="data-card mt-4">
+        <div className="p-4 pb-2">
+          <h4 className="fw-bold mb-3">Collection Breakdown</h4>
           <p className="text-muted">Sorted by storage size</p>
 
-          <table className="table table-hover table-striped align-middle">
-            <thead className="table-dark">
+        </div>
+        <div className="table-responsive">
+          <table className="table table-hover align-middle">
+            <thead>
               <tr>
                 <th>Collection</th>
                 <th>Documents</th>
@@ -182,10 +165,10 @@ const DatabaseUsage = () => {
                     <td className="fw-semibold">{col.name}</td>
                     <td>{col.count}</td>
                     <td>
-                      <span className="badge bg-primary">{col.sizeMB}</span>
+                      <span className="badge badge-soft-primary">{col.sizeMB}</span>
                     </td>
                     <td>
-                      <span className="badge bg-info text-dark">
+                      <span className="badge badge-soft-info">
                         {col.storageSizeMB}
                       </span>
                     </td>
@@ -201,7 +184,7 @@ const DatabaseUsage = () => {
         .premium-card:hover {
           transform: translateY(-5px);
           transition: 0.3s ease-in-out;
-          box-shadow: 0 15px 35px rgba(0,0,0,.2);
+          box-shadow: var(--shadow-lg);
         }
 
         .premium-progress {

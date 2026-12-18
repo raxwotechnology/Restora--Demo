@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import useNotifications from "../hooks/useNotification";
 import ReceiptModal from "./ReceiptModal";
 import { FaEye, FaEdit } from "react-icons/fa";
 import API_BASE_URL from "../api.js";
+import PageHero from "./PageHero";
+import { FaFirstOrder as HeroIcon } from "react-icons/fa";
+import { TableSkeleton } from "./Skeleton";
+import EmptyState from "./EmptyState";
+import { FaFirstOrder as EmptyFaFirstOrder } from "react-icons/fa";
 
 const TakeawayOrdersPage = () => {
   const { sendNotification } = useNotifications(); // ✅ Use the hook
@@ -156,8 +161,7 @@ const TakeawayOrdersPage = () => {
 
   return (
     <div className="container my-4 mobile-scroll-container container-fluid px-3">
-      <h2 className="mb-2 fw-bold text-primary">Takeaway Orders</h2>
-      <p className="mb-4 text-muted border-bottom pb-2">View and manage your takeaway/delivery orders</p>
+      <PageHero icon={HeroIcon} title="Takeaway Orders" subtitle="View and manage your takeaway/delivery orders" />
 
       {/* Filters */}
       <div className="mb-4 d-flex flex-wrap gap-3 align-items-center">
@@ -179,20 +183,15 @@ const TakeawayOrdersPage = () => {
 
       {/* Orders Table */}
       {loading ? (
-        <div className="text-center my-5">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-2">Loading takeaway orders...</p>
-        </div>
+        <TableSkeleton rows={6} cols={6} />
       ) : orders.length === 0 ? (
         <div className="text-center my-5">
-          <p className="text-muted">No takeaway orders found.</p>
+          <EmptyState icon={EmptyFaFirstOrder} title="No takeaway orders" text="Takeaway and delivery orders will appear here." actionLabel="New order" actionTo="/cashier" />
         </div>
       ) : (
         <>
           <div className="table-responsive rounded shadow-sm border">
-            <table className="table table-hover align-middle table-bordered mb-0">
+            <table className="table table-hover align-middle mb-0">
               <thead className="table-primary">
                 <tr>
                   <th>Invoice No</th>
@@ -407,7 +406,6 @@ const TakeawayOrdersPage = () => {
         </div>
       )}
 
-      <ToastContainer />
     </div>
   );
 };
